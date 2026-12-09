@@ -25,7 +25,7 @@ let paramKey = "";     // parâmetros com que a malha foi construída
 let formulaType = "";  // filtro cuja fórmula está renderizada
 let geomCount = 0;
 
-let topView, profile;  // painéis 2D (vista de cima e perfil radial)
+let topView, profile, topImg;  // painéis 2D (vista de cima e perfil radial)
 
 // ---- rotação da cena com o mouse (estilo "mesa giratória") ----
 let azim = -Math.PI / 8;   // giro em torno do eixo H(u,v)
@@ -78,7 +78,7 @@ function setup() {
 
   // ---------------- Painéis 2D ----------------
   topView = createGraphics(130, 150);
-  topView.pixelDensity(1);
+  topImg = createImage(128, 128);
   topView.position(10, 440);
   topView.show();
 
@@ -320,21 +320,24 @@ function drawTopView(type, D0, n, inv) {
   const g = topView;
   const S = 128;
   g.background(255);
-  g.loadPixels();
+
+  // imagem S x S de H(u,v) (independe da densidade de pixels da tela)
+  topImg.loadPixels();
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       const u = (x + 0.5) * (size / S) - size / 2;
       const v = (y + 0.5) * (size / S) - size / 2;
       const H = filterH(Math.hypot(u, v), type, D0, n, inv);
       const c = colormap(H);
-      const i = ((y + 21) * g.width + (x + 1)) * 4;
-      g.pixels[i] = c[0];
-      g.pixels[i + 1] = c[1];
-      g.pixels[i + 2] = c[2];
-      g.pixels[i + 3] = 255;
+      const i = (y * S + x) * 4;
+      topImg.pixels[i] = c[0];
+      topImg.pixels[i + 1] = c[1];
+      topImg.pixels[i + 2] = c[2];
+      topImg.pixels[i + 3] = 255;
     }
   }
-  g.updatePixels();
+  topImg.updatePixels();
+  g.image(topImg, 1, 21, S, S);
 
   // círculo D0 e moldura
   g.noFill();
