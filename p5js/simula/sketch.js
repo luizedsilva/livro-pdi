@@ -6,6 +6,9 @@ let filaBuckets;
 
 let maxNivel = 5;
 
+// nível da fila ativa: filas de nível menor já se esvaziaram e deixaram de existir
+let nivelAtual = 0;
+
 let marcadores = [
   {pos: 0, label: 1},
   {pos: 5, label: 2},
@@ -66,6 +69,7 @@ function resetar() {
     }
   }
 
+  nivelAtual = 0;
   rodando = false;
 }
 
@@ -81,18 +85,15 @@ function draw() {
 
 function passoWatershed() {
 
-  // encontra bucket não vazio
-  let nivel = -1;
-  for (let i = 0; i <= maxNivel; i++) {
-    if (filaBuckets[i].length > 0) {
-      nivel = i;
-      break;
-    }
+  // avança para a próxima fila não vazia; as filas que ficam
+  // vazias pelo caminho deixam de existir
+  while (nivelAtual <= maxNivel && filaBuckets[nivelAtual].length === 0) {
+    nivelAtual++;
   }
 
-  if (nivel === -1) return;
+  if (nivelAtual > maxNivel) return;
 
-  let x = filaBuckets[nivel].shift();
+  let x = filaBuckets[nivelAtual].shift();
   naFila[x] = false;
 
   let vizinhos = [x - 1, x + 1];
@@ -120,11 +121,19 @@ function passoWatershed() {
     for (let v of vizinhos) {
       if (v >= 0 && v < valores.length) {
         if (labels[v] === 0 && !naFila[v]) {
-          filaBuckets[valores[v]].push(v);
+          // 🔥 se a fila do nível do pixel já não existe (nível menor
+          // que o atual), ele entra no final da fila ativa
+          let prioridade = max(valores[v], nivelAtual);
+          filaBuckets[prioridade].push(v);
           naFila[v] = true;
         }
       }
     }
+  }
+
+  // se a fila ativa esvaziou, ela deixa de existir já neste passo
+  while (nivelAtual <= maxNivel && filaBuckets[nivelAtual].length === 0) {
+    nivelAtual++;
   }
 }
 
@@ -180,7 +189,27 @@ function desenharFila(x, y) {
   for (let n = maxNivel; n >= 0; n--) {
 
     textSize(14);
-    text(n, x + (maxNivel - n) * 50, y);
+    let cx = x + (maxNivel - n) * 50;
+
+    if (n < nivelAtual) {
+      // fila extinta: esvaziou e deixou de existir
+      fill(170);
+      textAlign(CENTER);
+      text(n, cx, y);
+      push();
+      stroke(200, 0, 0);
+      strokeWeight(2);
+      line(cx - 10, y - 12, cx + 10, y + 4);
+      line(cx - 10, y + 4, cx + 10, y - 12);
+      pop();
+      fill(0);
+      continue;
+    }
+
+    textAlign(CENTER);
+    if (n === nivelAtual) fill(0, 100, 200); // fila ativa em destaque
+    text(n, cx, y);
+    fill(0);
 
     let bucket = filaBuckets[n];
 

@@ -228,7 +228,7 @@ Para cada pixel $x$ extraído da fila de prioridade, executam-se os seguintes pa
 
 3. Se os vizinhos de $x$ pertencem a duas ou mais regiões com rótulos distintos, então $x$ é classificado como ponto de watershed, recebendo um rótulo especial (por exemplo, $4$), indicando que ele pertence à linha de separação entre regiões.
 
-4. Caso $x$ tenha sido rotulado (como região ou watershed), todos os seus vizinhos ainda não rotulados e que não estejam na fila de prioridade são inseridos na fila, com prioridade correspondente ao seu nível de cinza.
+4. Caso $x$ tenha sido rotulado (como região ou watershed), todos os seus vizinhos ainda não rotulados e que não estejam na fila de prioridade são inseridos na fila, com prioridade correspondente ao seu nível de cinza. Como as filas de prioridade menor deixam de existir quando se esvaziam, um vizinho cujo nível de cinza seja menor que o da fila em processamento é inserido no final da fila de prioridade ainda ativa.
 
 Esse processo é repetido até que a fila de prioridade esteja vazia, garantindo que todos os pixels alcançáveis a partir dos marcadores sejam processados.
 
