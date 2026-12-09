@@ -1,19 +1,25 @@
-let img;
-let gray = [];
-let label = [];
+// Watershed por marcadores 2D (versão rápida)
+// Estruturas em arrays tipados com índice linear (k = y*W + x)
 
+let img;
+let W, H;
+
+let gray;   // Uint8Array (W*H)
+let label;  // Int8Array  (W*H)
+
+// fila hierárquica: um vetor de índices por nível de cinza
 let Q = [];
-let qIndex = [];
+let qIndex = new Int32Array(256);
 
 let currentLevel = 0;
-let maxLevel = 255;
+const maxLevel = 255;
 
 let speedSlider;
 
 // 🎮 CONTROLE
 let running = false;
 
-let btnPlay, btnStep, btnReset;
+let btnPlay, btnStep, btnFinish, btnReset;
 
 const NONE = 0;
 const QUEUE = -2;
@@ -27,7 +33,6 @@ const seeds = [
   { x: 300, y: 450 },
 ];
 
-// let regionColor = {};
 let nextLabel = 1;
 
 const regionColor = [
@@ -48,6 +53,9 @@ function setup() {
   img.resize(500, 0);
   pixelDensity(1); // 🔥 evita duplicação
 
+  W = width;
+  H = height;
+
   speedSlider = createSlider(100, 20000, 5000, 100);
   speedSlider.position(10, height + 10);
 
@@ -60,8 +68,12 @@ function setup() {
   btnStep.position(80, height + 40);
   btnStep.mousePressed(stepOnce);
 
+  btnFinish = createButton("⏩ Final");
+  btnFinish.position(150, height + 40);
+  btnFinish.mousePressed(finish);
+
   btnReset = createButton("🔄 Reset");
-  btnReset.position(150, height + 40);
+  btnReset.position(225, height + 40);
   btnReset.mousePressed(resetSimulation);
 
   initAll();
@@ -72,9 +84,7 @@ function setup() {
 // ============================
 function draw() {
   if (running) {
-    for (let k = 0; k < speedSlider.value(); k++) {
-      step();
-    }
+    if (!runSteps(speedSlider.value())) stop();
   }
 
   drawImage();
@@ -88,17 +98,22 @@ function togglePlay() {
   btnPlay.html(running ? "⏸ Pause" : "▶ Play");
 }
 
-function stepOnce() {
-  let stepsPerClick = 2000; // 🔥 ajuste aqui
+function stop() {
+  running = false;
+  btnPlay.html("▶ Play");
+}
 
-  for (let i = 0; i < stepsPerClick; i++) {
-    step();
-  }
+function stepOnce() {
+  runSteps(2000); // 🔥 passos por clique
+}
+
+function finish() {
+  runSteps(Infinity); // executa até o fim de uma vez
+  stop();
 }
 
 function resetSimulation() {
-  running = false;
-  btnPlay.html("▶ Play");
+  stop();
   initAll();
 }
 
@@ -109,27 +124,21 @@ function initAll() {
   currentLevel = 0;
   nextLabel = 1;
 
-  for (let i = 0; i <= 255; i++) {
-    Q[i] = [];
-    qIndex[i] = 0;
-  }
+  for (let i = 0; i <= 255; i++) Q[i] = [];
+  qIndex.fill(0);
+
+  gray = new Uint8Array(W * H);
+  label = new Int8Array(W * H);
 
   img.loadPixels();
+  const iw = img.width;
 
-  for (let y = 0; y < height; y++) {
-    gray[y] = [];
-    label[y] = [];
-
-    for (let x = 0; x < width; x++) {
-      let i = (y * width + x) * 4;
-      let v = (img.pixels[i] + img.pixels[i + 1] + img.pixels[i + 2]) / 3;
-
-      gray[y][x] = int(v);
-      label[y][x] = NONE;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * iw + x) * 4;
+      gray[y * W + x] = (img.pixels[i] + img.pixels[i + 1] + img.pixels[i + 2]) / 3;
     }
   }
-
-  // regionColor = {};
 
   initSeeds();
   initQueue();
@@ -140,17 +149,8 @@ function initAll() {
 // ============================
 function initSeeds() {
   for (let s of seeds) {
-    if (s.x < 0 || s.x >= width || s.y < 0 || s.y >= height) continue;
-
-    label[s.y][s.x] = nextLabel;
-
-    // regionColor[nextLabel] = [
-    //   random(50,255),
-    //   random(50,255),
-    //   random(50,255)
-    // ];
-
-    nextLabel++;
+    if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) continue;
+    label[s.y * W + s.x] = nextLabel++;
   }
 }
 
@@ -158,23 +158,16 @@ function initSeeds() {
 // FILA INICIAL
 // ============================
 function initQueue() {
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      if (label[y][x] === NONE) {
-        for (let [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          let nx = x + dx,
-            ny = y + dy;
-
-          if (label[ny][nx] > 0) {
-            label[y][x] = QUEUE;
-            Q[gray[y][x]].push({ x, y });
-            break;
-          }
+  const off = [1, -1, W, -W];
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (label[k] !== NONE) continue;
+      for (let d = 0; d < 4; d++) {
+        if (label[k + off[d]] > 0) {
+          label[k] = QUEUE;
+          Q[gray[k]].push(k);
+          break;
         }
       }
     }
@@ -182,77 +175,68 @@ function initQueue() {
 }
 
 // ============================
-// PASSO DO ALGORITMO
+// EXECUTA ATÉ n PASSOS DO ALGORITMO
+// retorna false quando a inundação termina
 // ============================
-function step() {
-  while (
-    currentLevel <= maxLevel &&
-    qIndex[currentLevel] >= Q[currentLevel].length
-  ) {
-    currentLevel++;
-  }
+function runSteps(n) {
+  // referências locais deixam o laço bem mais rápido
+  const lb = label, g = gray, w = W, h = H;
+  let level = currentLevel;
 
-  if (currentLevel > maxLevel) {
-    running = false;
-    btnPlay.html("▶ Play");
-    return;
-  }
+  for (let s = 0; s < n; s++) {
+    while (level <= maxLevel && qIndex[level] >= Q[level].length) level++;
+    if (level > maxLevel) {
+      currentLevel = level;
+      return false;
+    }
 
-  let pixel = Q[currentLevel][qIndex[currentLevel]++];
-  let x = pixel.x;
-  let y = pixel.y;
+    const k = Q[level][qIndex[level]++];
+    const x = k % w, y = (k - x) / w;
 
-  let foundLabel = NONE;
-  let conflict = false;
+    let foundLabel = NONE;
+    let conflict = false;
 
-  for (let [dx, dy] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ]) {
-    let nx = x + dx,
-      ny = y + dy;
+    // vizinhança-4 (com teste de limites)
+    for (let d = 0; d < 4; d++) {
+      let n2;
+      if (d === 0) { if (x + 1 >= w) continue; n2 = k + 1; }
+      else if (d === 1) { if (x === 0) continue; n2 = k - 1; }
+      else if (d === 2) { if (y + 1 >= h) continue; n2 = k + w; }
+      else { if (y === 0) continue; n2 = k - w; }
 
-    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-      let l = label[ny][nx];
-
+      const l = lb[n2];
       if (l > 0) {
         if (foundLabel === NONE) foundLabel = l;
         else if (foundLabel !== l) conflict = true;
       }
     }
-  }
 
-  if (conflict) {
-    label[y][x] = WSHED;
-    return;
-  }
+    if (conflict) {
+      lb[k] = WSHED;
+      continue;
+    }
 
-  if (foundLabel > 0) {
-    label[y][x] = foundLabel;
+    if (foundLabel > 0) {
+      lb[k] = foundLabel;
 
-    for (let [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      let nx = x + dx,
-        ny = y + dy;
+      for (let d = 0; d < 4; d++) {
+        let n2;
+        if (d === 0) { if (x + 1 >= w) continue; n2 = k + 1; }
+        else if (d === 1) { if (x === 0) continue; n2 = k - 1; }
+        else if (d === 2) { if (y + 1 >= h) continue; n2 = k + w; }
+        else { if (y === 0) continue; n2 = k - w; }
 
-      if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-        if (label[ny][nx] === NONE) {
-          label[ny][nx] = QUEUE;
-
-          let p = gray[ny][nx];
-          let prior = max(p, currentLevel);
-
-          Q[prior].push({ x: nx, y: ny });
+        if (lb[n2] === NONE) {
+          lb[n2] = QUEUE;
+          const p = g[n2];
+          Q[p > level ? p : level].push(n2);
         }
       }
     }
   }
+
+  currentLevel = level;
+  return true;
 }
 
 // ============================
@@ -261,35 +245,32 @@ function step() {
 function drawImage() {
   loadPixels();
 
-  let alpha = 0.5; // 🔥 transparência (0 = só cinza, 1 = só cor)
+  const alpha = 0.5; // 🔥 transparência (0 = só cinza, 1 = só cor)
+  const N = W * H;
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let i = (y * width + x) * 4;
-      let l = label[y][x];
-      let v = gray[y][x]; // base (relevo)
+  for (let k = 0, i = 0; k < N; k++, i += 4) {
+    const l = label[k];
+    const v = gray[k]; // base (relevo)
 
-      if (l === WSHED) {
-        // 🔴 watershed (vermelho puro)
-        pixels[i] = 255;
-        pixels[i + 1] = 0;
-        pixels[i + 2] = 0;
-      } else if (l > 0) {
-        let c = regionColor[l];
-
-        // 🔥 mistura (blend)
-        pixels[i] = alpha * c[0] + (1 - alpha) * v;
-        pixels[i + 1] = alpha * c[1] + (1 - alpha) * v;
-        pixels[i + 2] = alpha * c[2] + (1 - alpha) * v;
-      } else {
-        // apenas cinza
-        pixels[i] = v;
-        pixels[i + 1] = v;
-        pixels[i + 2] = v;
-      }
-
-      pixels[i + 3] = 255; // opaco (sempre)
+    if (l === WSHED) {
+      // 🔴 watershed (vermelho puro)
+      pixels[i] = 255;
+      pixels[i + 1] = 0;
+      pixels[i + 2] = 0;
+    } else if (l > 0) {
+      const c = regionColor[l];
+      // 🔥 mistura (blend)
+      pixels[i] = alpha * c[0] + (1 - alpha) * v;
+      pixels[i + 1] = alpha * c[1] + (1 - alpha) * v;
+      pixels[i + 2] = alpha * c[2] + (1 - alpha) * v;
+    } else {
+      // apenas cinza
+      pixels[i] = v;
+      pixels[i + 1] = v;
+      pixels[i + 2] = v;
     }
+
+    pixels[i + 3] = 255; // opaco (sempre)
   }
 
   updatePixels();
@@ -298,5 +279,5 @@ function drawImage() {
   fill(100);
   noStroke();
   textSize(14);
-  text("Nível: " + currentLevel, 10, 20);
+  text("Nível: " + min(currentLevel, maxLevel), 10, 20);
 }

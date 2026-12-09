@@ -1,29 +1,31 @@
+// Watershed por marcadores 3D (versão rápida)
+// Estruturas em arrays tipados com índice linear (k = y*IW + x)
+
 let img;
-let gray = [];
-let label = [];
+let IW, IH;
+
+let gray;   // Uint8Array (IW*IH)
+let label;  // Int8Array  (IW*IH)
 
 let currentLevel = 0;
-let maxLevel = 255;
+const maxLevel = 255;
 
 let nextLabel = 1;
 
-// 🔥 BUCKET QUEUE OTIMIZADA
-let Qx = [];
-let Qy = [];
-let qStart = [];
+// 🔥 BUCKET QUEUE (um vetor de índices por nível)
+let Q = [];
+let qStart = new Int32Array(256);
 
-let watershedPoints = [];
+let watershedPoints = []; // índices lineares dos pixels de watershed
 
 let speedSlider;
 let running = false;
 
-let btnPlay, btnStep, btnReset;
+let btnPlay, btnStep, btnFinish, btnReset;
 
 const NONE = 0;
 const QUEUE = -2;
 const WSHED = -1;
-
-let lastUpdate = 0;
 
 const regionColor = [
   [],
@@ -72,11 +74,26 @@ function setup() {
   btnStep.mousePressed(stepOnce);
   btnStep.parent(controls);
 
+  btnFinish = createButton("⏩ Final");
+  btnFinish.mousePressed(finish);
+  btnFinish.parent(controls);
+
   btnReset = createButton("🔄 Reset");
   btnReset.mousePressed(resetSimulation);
   btnReset.parent(controls);
 
   initAll();
+
+  // pré-monta e envia à GPU as duas malhas do terreno (passo 6 e 10),
+  // evitando travadas no primeiro clique/arrasto
+  for (const st of [10, 6]) {
+    const t = getTerrain(st);
+    push();
+    scale(0);
+    texture(t.tex);
+    model(t.geom);
+    pop();
+  }
 }
 
 // ============================
@@ -86,13 +103,7 @@ function draw() {
   orbitControl(1, 1, 0.2);
   if (running) {
     let maxSteps = int(map(speedSlider.value(), 100, 20000, 100, 5000));
-
-    let count = 0;
-
-    while (count < maxSteps) {
-      if (!step()) break;
-      count++;
-    }
+    if (!runSteps(maxSteps)) stop();
   }
   rotateX(angleX);
   rotateY(angleY);
@@ -104,71 +115,169 @@ function draw() {
 }
 
 // ============================
-// 🌄 TERRENO ORIGINAL
+// 🌄 TERRENO
+// A malha de caixas é montada UMA vez (p5.Geometry) e desenhada
+// numa única chamada. As cores vêm de uma textura pequena com um
+// texel por caixa, atualizada a cada quadro conforme os rótulos.
 // ============================
-function drawTerrain() {
-  let stepSize = mouseIsPressed ? 10 : 6;
+let terrains = {}; // stepSize -> { geom, tex, cols, rows }
 
-  for (let y = 0; y < img.height; y += stepSize) {
-    for (let x = 0; x < img.width; x += stepSize) {
-      let z = gray[y][x];
-      let l = label[y][x];
+function getTerrain(stepSize) {
+  if (terrains[stepSize]) return terrains[stepSize];
 
-      let r, g, b;
+  const cols = ceil(IW / stepSize);
+  const rows = ceil(IH / stepSize);
+  const hw = IW / 2, hh = IH / 2, hs = stepSize / 2;
 
-      if (l > 0) {
-        let c = regionColor[l];
-        let f = map(z, 0, 255, 0.3, 1);
+  const geom = new p5.Geometry(1, 1);
+  geom.gid = "terreno-" + stepSize; // id único no cache de buffers do p5
+  const V = geom.vertices, N = geom.vertexNormals, UV = geom.uvs, F = geom.faces;
 
-        r = c[0] * f;
-        g = c[1] * f;
-        b = c[2] * f;
-      } else {
-        r = g = b = z;
+  // adiciona uma face (4 vértices) com normal n e coordenada de textura (u,v)
+  function quad(a, b, c, d, n, u, v) {
+    const i = V.length;
+    V.push(a, b, c, d);
+    N.push(n, n, n, n);
+    UV.push(u, v, u, v, u, v, u, v);
+    F.push([i, i + 1, i + 2], [i, i + 2, i + 3]);
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = c * stepSize, y = r * stepSize;
+      const z = gray[y * IW + x];
+
+      // centro do texel: todos os vértices da caixa têm a mesma cor
+      const u = (c + 0.5) / cols, v = (r + 0.5) / rows;
+
+      const x0 = x - hw - hs, x1 = x - hw + hs;
+      const y0 = y - hh - hs, y1 = y - hh + hs;
+      const zt = -z, zb = 0; // caixa vai de 0 (base) até -z (topo)
+
+      // topo
+      quad(createVector(x0, y0, zt), createVector(x1, y0, zt),
+           createVector(x1, y1, zt), createVector(x0, y1, zt),
+           createVector(0, 0, -1), u, v);
+      // base
+      quad(createVector(x0, y0, zb), createVector(x0, y1, zb),
+           createVector(x1, y1, zb), createVector(x1, y0, zb),
+           createVector(0, 0, 1), u, v);
+
+      if (z > 0) {
+        // laterais
+        quad(createVector(x0, y0, zb), createVector(x1, y0, zb),
+             createVector(x1, y0, zt), createVector(x0, y0, zt),
+             createVector(0, -1, 0), u, v);
+        quad(createVector(x1, y1, zb), createVector(x0, y1, zb),
+             createVector(x0, y1, zt), createVector(x1, y1, zt),
+             createVector(0, 1, 0), u, v);
+        quad(createVector(x0, y1, zb), createVector(x0, y0, zb),
+             createVector(x0, y0, zt), createVector(x0, y1, zt),
+             createVector(-1, 0, 0), u, v);
+        quad(createVector(x1, y0, zb), createVector(x1, y1, zb),
+             createVector(x1, y1, zt), createVector(x1, y0, zt),
+             createVector(1, 0, 0), u, v);
       }
-
-      fill(r, g, b);
-
-      push();
-      translate(x - img.width / 2, y - img.height / 2, -z / 2);
-      box(stepSize, stepSize, z);
-      pop();
     }
   }
+
+  const tex = createImage(cols, rows);
+  tex.loadPixels(); // aloca tex.pixels uma única vez (evita getImageData a cada quadro)
+  terrains[stepSize] = { geom, tex, cols, rows };
+  return terrains[stepSize];
+}
+
+function drawTerrain() {
+  const stepSize = mouseIsPressed ? 10 : 6;
+  const t = getTerrain(stepSize);
+
+  // atualiza a textura com a cor de cada caixa
+  const tex = t.tex;
+  const px = tex.pixels;
+  for (let r = 0, i = 0; r < t.rows; r++) {
+    for (let c = 0; c < t.cols; c++, i += 4) {
+      const k = r * stepSize * IW + c * stepSize;
+      const z = gray[k];
+      const l = label[k];
+
+      if (l > 0) {
+        const col = regionColor[l];
+        const f = 0.3 + (0.7 * z) / 255;
+        px[i] = col[0] * f;
+        px[i + 1] = col[1] * f;
+        px[i + 2] = col[2] * f;
+      } else {
+        px[i] = px[i + 1] = px[i + 2] = z;
+      }
+      px[i + 3] = 255;
+    }
+  }
+  tex.updatePixels();
+
+  push();
+  textureMode(NORMAL);
+  texture(tex);
+  model(t.geom);
+  pop();
 }
 
 // ============================
 function drawWater() {
   push();
   fill(0, 100, 255, 80);
-  translate(0, 0, -currentLevel);
-  plane(img.width, img.height);
+  translate(0, 0, -min(currentLevel, maxLevel + 1));
+  plane(IW, IH);
   pop();
 }
 
 // ============================
 // 🔴 WATERSHED VISÍVEL
+// A geometria das linhas só é reconstruída quando o nível da água
+// ou a quantidade de pontos muda; senão reaproveita a anterior.
 // ============================
+let wsGeom = null;
+let wsKey = "";
+
 function drawWatershed() {
-  stroke(255, 0, 0);
-  strokeWeight(2);
+  if (watershedPoints.length === 0) return;
 
-  for (let p of watershedPoints) {
-    let terrainZ = gray[p.y][p.x];
+  const level = min(currentLevel, maxLevel + 1);
+  const key = level + ":" + watershedPoints.length;
 
-    // 🔥 só aparece quando a água alcança
-    if (currentLevel < terrainZ) continue;
+  if (key !== wsKey) {
+    if (wsGeom) freeGeometry(wsGeom);
+    wsKey = key;
 
-    let x = p.x - img.width / 2;
-    let y = p.y - img.height / 2;
+    const z = -level; // 🔥 nível da água
+    const hw = IW / 2, hh = IH / 2;
 
-    let z = -currentLevel; // 🔥 nível da água
+    wsGeom = buildGeometry(() => {
+      noFill();
+      stroke(255, 0, 0);
+      strokeWeight(2);
+      beginShape(LINES);
+      for (const k of watershedPoints) {
+        // 🔥 só aparece quando a água alcança
+        if (level < gray[k]) continue;
 
-    // pequena altura para dar volume visual
-    line(x, y, z, x, y, z - 6);
+        const px = k % IW;
+        const x = px - hw;
+        const y = (k - px) / IW - hh;
+
+        // pequena altura para dar volume visual
+        vertex(x, y, z);
+        vertex(x, y, z - 6);
+      }
+      endShape();
+    });
   }
 
-  noStroke();
+  push();
+  noFill();
+  stroke(255, 0, 0);
+  strokeWeight(2);
+  model(wsGeom);
+  pop();
 }
 
 // ============================
@@ -179,13 +288,22 @@ function togglePlay() {
   btnPlay.html(running ? "⏸ Pause" : "▶ Play");
 }
 
+function stop() {
+  running = false;
+  btnPlay.html("▶ Play");
+}
+
 function stepOnce() {
-  for (let i = 0; i < 300; i++) step();
+  runSteps(300);
+}
+
+function finish() {
+  runSteps(Infinity); // executa até o fim de uma vez
+  stop();
 }
 
 function resetSimulation() {
-  running = false;
-  btnPlay.html("▶ Play");
+  stop();
   initAll();
 }
 
@@ -198,25 +316,18 @@ function initAll() {
   watershedPoints = [];
 
   // 🔥 inicializa buckets
-  for (let i = 0; i <= 255; i++) {
-    Qx[i] = [];
-    Qy[i] = [];
-    qStart[i] = 0;
-  }
+  for (let i = 0; i <= 255; i++) Q[i] = [];
+  qStart.fill(0);
 
   img.loadPixels();
+  IW = img.width;
+  IH = img.height;
 
-  for (let y = 0; y < img.height; y++) {
-    gray[y] = [];
-    label[y] = [];
+  gray = new Uint8Array(IW * IH);
+  label = new Int8Array(IW * IH);
 
-    for (let x = 0; x < img.width; x++) {
-      let i = (y * img.width + x) * 4;
-      let v = (img.pixels[i] + img.pixels[i + 1] + img.pixels[i + 2]) / 3;
-
-      gray[y][x] = int(v);
-      label[y][x] = NONE;
-    }
+  for (let k = 0, i = 0; k < IW * IH; k++, i += 4) {
+    gray[k] = (img.pixels[i] + img.pixels[i + 1] + img.pixels[i + 2]) / 3;
   }
 
   initSeeds();
@@ -226,10 +337,8 @@ function initAll() {
 // ============================
 function initSeeds() {
   for (let s of seeds) {
-    if (s.x < 0 || s.x >= img.width || s.y < 0 || s.y >= img.height) continue;
-
-    label[s.y][s.x] = nextLabel;
-    nextLabel++;
+    if (s.x < 0 || s.x >= IW || s.y < 0 || s.y >= IH) continue;
+    label[s.y * IW + s.x] = nextLabel++;
   }
 }
 
@@ -237,26 +346,16 @@ function initSeeds() {
 // FILA INICIAL
 // ============================
 function initQueue() {
-  for (let y = 1; y < img.height - 1; y++) {
-    for (let x = 1; x < img.width - 1; x++) {
-      if (label[y][x] === NONE) {
-        for (let [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          let nx = x + dx;
-          let ny = y + dy;
-
-          if (label[ny][nx] > 0) {
-            label[y][x] = QUEUE;
-
-            let level = gray[y][x];
-            Qx[level].push(x);
-            Qy[level].push(y);
-            break;
-          }
+  const off = [1, -1, IW, -IW];
+  for (let y = 1; y < IH - 1; y++) {
+    for (let x = 1; x < IW - 1; x++) {
+      const k = y * IW + x;
+      if (label[k] !== NONE) continue;
+      for (let d = 0; d < 4; d++) {
+        if (label[k + off[d]] > 0) {
+          label[k] = QUEUE;
+          Q[gray[k]].push(k);
+          break;
         }
       }
     }
@@ -264,83 +363,67 @@ function initQueue() {
 }
 
 // ============================
-// STEP OTIMIZADO (CORRETO)
+// EXECUTA ATÉ n PASSOS DO ALGORITMO
+// retorna false quando a inundação termina
 // ============================
-function step() {
-  while (
-    currentLevel <= maxLevel &&
-    qStart[currentLevel] >= Qx[currentLevel].length
-  ) {
-    currentLevel++;
-  }
+function runSteps(n) {
+  // referências locais deixam o laço bem mais rápido
+  const lb = label, g = gray, w = IW, h = IH, ws = watershedPoints;
+  let level = currentLevel;
 
-  if (currentLevel > maxLevel) {
-    running = false;
-    return false;
-  }
-
-  let x = Qx[currentLevel][qStart[currentLevel]];
-  let y = Qy[currentLevel][qStart[currentLevel]];
-  qStart[currentLevel]++;
-
-  let foundLabel = NONE;
-  let conflict = false;
-
-  for (let [dx, dy] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ]) {
-    let nx = x + dx;
-    let ny = y + dy;
-
-    if (nx < 0 || ny < 0 || nx >= img.width || ny >= img.height) continue;
-
-    let l = label[ny][nx];
-
-    if (l > 0) {
-      if (foundLabel === NONE) foundLabel = l;
-      else if (foundLabel !== l) conflict = true;
-    }
-  }
-
-  if (conflict) {
-    label[y][x] = WSHED;
-
-    if (watershedPoints.length < 50000) {
-      watershedPoints.push({ x, y });
+  for (let s = 0; s < n; s++) {
+    while (level <= maxLevel && qStart[level] >= Q[level].length) level++;
+    if (level > maxLevel) {
+      currentLevel = level;
+      return false;
     }
 
-    return true;
-  }
+    const k = Q[level][qStart[level]++];
+    const x = k % w, y = (k - x) / w;
 
-  if (foundLabel > 0) {
-    label[y][x] = foundLabel;
+    let foundLabel = NONE;
+    let conflict = false;
 
-    for (let [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      let nx = x + dx;
-      let ny = y + dy;
+    // vizinhança-4 (com teste de limites)
+    for (let d = 0; d < 4; d++) {
+      let n2;
+      if (d === 0) { if (x + 1 >= w) continue; n2 = k + 1; }
+      else if (d === 1) { if (x === 0) continue; n2 = k - 1; }
+      else if (d === 2) { if (y + 1 >= h) continue; n2 = k + w; }
+      else { if (y === 0) continue; n2 = k - w; }
 
-      if (nx < 0 || ny < 0 || nx >= img.width || ny >= img.height) continue;
+      const l = lb[n2];
+      if (l > 0) {
+        if (foundLabel === NONE) foundLabel = l;
+        else if (foundLabel !== l) conflict = true;
+      }
+    }
 
-      if (label[ny][nx] === NONE) {
-        label[ny][nx] = QUEUE;
+    if (conflict) {
+      lb[k] = WSHED;
+      if (ws.length < 50000) ws.push(k);
+      continue;
+    }
 
-        let p = gray[ny][nx];
-        let prior = max(p, currentLevel);
+    if (foundLabel > 0) {
+      lb[k] = foundLabel;
 
-        Qx[prior].push(nx);
-        Qy[prior].push(ny);
+      for (let d = 0; d < 4; d++) {
+        let n2;
+        if (d === 0) { if (x + 1 >= w) continue; n2 = k + 1; }
+        else if (d === 1) { if (x === 0) continue; n2 = k - 1; }
+        else if (d === 2) { if (y + 1 >= h) continue; n2 = k + w; }
+        else { if (y === 0) continue; n2 = k - w; }
+
+        if (lb[n2] === NONE) {
+          lb[n2] = QUEUE;
+          const p = g[n2];
+          Q[p > level ? p : level].push(n2);
+        }
       }
     }
   }
 
+  currentLevel = level;
   return true;
 }
-
