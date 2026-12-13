@@ -64,11 +64,14 @@ format:
     theme:
       - cosmo
       - brand
+    cover-image: capa.png
   pdf:
     cite-method: biblatex
     documentclass: book
     pdf-engine: lualatex
     include-in-header: header.tex
+    template-partials:
+      - before-body.tex   # a frente da capa como primeira página
     geometry:
       - paperwidth=17cm
       - paperheight=24cm
