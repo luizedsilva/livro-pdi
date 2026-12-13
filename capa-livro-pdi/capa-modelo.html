@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capa — Processamento Digital de Imagens</title>
+<style>
+/*FONTES*/
+
+/* ===== Medidas (mm) — ajuste aqui ===== */
+:root {
+  --largura: 170mm;   /* largura do livro (frente) */
+  --altura: 240mm;    /* altura do livro */
+  --lombada: 16mm;    /* 280 p. em offset 75 g ≈ 16 mm: confirme com a gráfica */
+  --sangria: 3mm;
+
+  --fundo: #34244e;   /* roxo */
+  --fundo-2: #45325f;
+  --creme: #f3eee3;
+  --ouro: #b8924a;
+  --ouro-escuro: #8f6b2c;
+  --cinza: #ab9fc2;
+}
+
+@page { size: calc(2 * 170mm + 16mm + 6mm) 246mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.capa {
+  position: relative;
+  width: calc(2 * var(--largura) + var(--lombada) + 2 * var(--sangria));
+  height: calc(var(--altura) + 2 * var(--sangria));
+  background: var(--creme);
+  color: var(--fundo);
+  overflow: hidden;
+  font-family: "EB Garamond", "EB Garamond 12", Georgia, serif;
+  font-variant-numeric: lining-nums;  /* o 5 de p5.js não pode parecer um s */
+}
+
+/* ---------- Painéis ---------- */
+.verso   { position: absolute; left: 0; top: 0; width: calc(var(--sangria) + var(--largura)); height: 100%; }
+.lombada { position: absolute; left: calc(var(--sangria) + var(--largura)); top: 0; width: var(--lombada); height: 100%; background: var(--fundo); }
+.frente  { position: absolute; left: calc(var(--sangria) + var(--largura) + var(--lombada)); top: 0; width: calc(var(--largura) + var(--sangria)); height: 100%; }
+
+/* ---------- Frente ---------- */
+.frente .painel { position: absolute; left: 0; top: 0; width: 100%; height: 145mm; background: var(--fundo); }
+.frente .painel svg { position: absolute; left: 0; top: 0; width: 173mm; height: 145mm; }
+.frente .autor {
+  position: absolute; left: 13mm; top: 13mm; line-height: 1.5;
+  font-family: "EB Garamond SC", "EB Garamond", serif;
+  font-size: 4.3mm; letter-spacing: .22em; color: var(--creme);
+}
+.frente .fio { position: absolute; left: 13mm; top: 158mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.frente h1 {
+  position: absolute; left: 12mm; top: 161mm; width: 155mm;
+  font-weight: 400; font-size: 17mm; line-height: 1.04; letter-spacing: -.005em;
+}
+.frente .sub {
+  position: absolute; left: 13mm; top: 202mm;
+  font-style: italic; font-size: 7mm; line-height: 1.25; color: var(--ouro-escuro);
+}
+
+/* ---------- Lombada ---------- */
+.lombada .txt {
+  position: absolute; left: 0; width: 100%;
+  writing-mode: vertical-rl;  /* leitura de cima para baixo (NBR 12225) */
+  display: flex; align-items: center; justify-content: center;
+  color: var(--creme); white-space: nowrap;
+}
+.lombada .l-autor { top: 17mm; font-family: "EB Garamond SC", "EB Garamond", serif; font-size: 3.6mm; letter-spacing: .15em; }
+.lombada .l-titulo { top: 0; bottom: 0; font-size: 6mm; }
+.lombada .l-titulo span { margin-top: 12mm; }
+
+/* ---------- Verso ---------- */
+.verso .faixa { position: absolute; left: 0; top: 0; width: 100%; height: 12mm; background: var(--fundo); }
+.verso .titulo-v { position: absolute; left: 16mm; top: 24mm; font-style: italic; font-size: 6mm; }
+.verso .fio { position: absolute; left: 16mm; top: 34mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.verso .sinopse {
+  position: absolute; left: 16mm; top: 41mm; width: 138mm;
+  font-size: 4.15mm; line-height: 1.48; text-align: left;
+}
+.verso .sinopse p + p { margin-top: 2.6mm; text-indent: 0; }
+.verso .codigo {
+  position: absolute; left: 16mm; top: 122mm; width: 138mm;
+  background: var(--fundo); color: var(--creme); border-radius: 1.2mm;
+  padding: 5mm 7mm; font-family: "DejaVu Sans Mono", monospace; font-size: 3.05mm; line-height: 1.6;
+  white-space: pre;
+}
+.verso .codigo .k { color: var(--ouro); }
+.verso .codigo .c { color: var(--cinza); }
+.verso .sobre { position: absolute; left: 16mm; top: 196mm; width: 82mm; }
+.verso .sobre h2 {
+  font-family: "EB Garamond SC", "EB Garamond", serif; font-weight: 400;
+  font-size: 3.6mm; letter-spacing: .18em; color: var(--ouro-escuro); margin-bottom: 2mm;
+}
+.verso .sobre p { font-size: 3.7mm; line-height: 1.42; }
+.verso .isbn {
+  position: absolute; left: 106mm; top: 196mm; width: 48mm; height: 30mm;
+  background: #fff; border: .25mm dashed #b9b2a3; color: #9a9384;
+  font-family: "DejaVu Sans Mono", monospace; font-size: 2.4mm; text-align: center;
+  display: flex; align-items: center; justify-content: center; line-height: 1.5;
+}
+
+/* ---------- Guias (só na pré-visualização) ---------- */
+.guias { display: none; position: absolute; inset: 0; pointer-events: none; }
+.com-guias .guias { display: block; }
+.guias div { position: absolute; }
+.g-corte { border: .2mm solid #e0335a; left: 3mm; top: 3mm; right: 3mm; bottom: 3mm; }
+.g-lomb { top: 0; bottom: 0; width: 0; border-left: .2mm solid #e0335a; }
+.g-seg { border: .2mm dashed #2f8fdc; }
+</style>
+</head>
+<body>
+<div class="capa" id="capa">
+
+  <!-- ===== VERSO (4ª capa) ===== -->
+  <section class="verso">
+    <div class="faixa"></div>
+    <div class="titulo-v">Processamento Digital de Imagens</div>
+    <div class="fio"></div>
+    <div class="sinopse">
+      <p><i>Processamento Digital de Imagens</i> é uma introdução aos conceitos fundamentais da área. Partindo da imagem digital, da amostragem e da quantização, o livro apresenta o melhoramento de imagens, a transformada de Fourier, as imagens coloridas e a compressão, segue com a morfologia matemática, a segmentação, a representação e a descrição de imagens e o reconhecimento de padrões, e termina com uma introdução ao OpenCV.</p>
+      <p>Os exemplos interativos, escritos em JavaScript com a biblioteca p5.js, são executados diretamente no navegador, sem instalar nenhum programa: o leitor vê o efeito de cada técnica sobre a imagem. Com ilustrações e exemplos, a obra se destina a estudantes que dão os primeiros passos em processamento de imagens e a professores que procuram um material introdutório.</p>
+    </div>
+    <div class="codigo"><span class="c">// negativo de uma imagem com p5.js</span>
+img.loadPixels();
+neg.loadPixels();
+<span class="k">for</span> (<span class="k">let</span> i = 0; i &lt; img.pixels.length; i += 4) {
+    neg.pixels[i]     = 255 - img.pixels[i];      <span class="c">// R</span>
+    neg.pixels[i + 1] = 255 - img.pixels[i + 1];  <span class="c">// G</span>
+    neg.pixels[i + 2] = 255 - img.pixels[i + 2];  <span class="c">// B</span>
+    neg.pixels[i + 3] = img.pixels[i + 3];        <span class="c">// A</span>
+}
+neg.updatePixels();</div>
+    <div class="sobre">
+      <h2>Sobre os autores</h2>
+      <p>Luiz Eduardo da Silva e Tiago Silveira são professores da Universidade Federal de Alfenas (UNIFAL-MG). O livro reúne o material da disciplina de Processamento de Imagens.</p>
+    </div>
+    <div class="isbn">espaço para o<br>código de barras ISBN</div>
+  </section>
+
+  <!-- ===== LOMBADA ===== -->
+  <section class="lombada">
+    <div class="txt l-autor">Silva · Silveira</div>
+    <div class="txt l-titulo"><span>Processamento Digital de Imagens</span></div>
+  </section>
+
+  <!-- ===== FRENTE (1ª capa) ===== -->
+  <section class="frente">
+    <div class="painel">
+      <!-- Imagem em tons de cinza, pixel a pixel, e o filtro da média 3 x 3 aplicado a uma vizinhança. -->
+      <svg viewBox="0 0 173 145" xmlns="http://www.w3.org/2000/svg">
+        <!--ILUSTRACAO-->
+      </svg>
+      <div class="autor">Luiz Eduardo da Silva<br>Tiago Silveira</div>
+    </div>
+    <div class="fio"></div>
+    <h1>Processamento Digital<br>de Imagens</h1>
+    <div class="sub">Uma abordagem interativa<br>com P5.js</div>
+  </section>
+
+  <!-- ===== GUIAS ===== -->
+  <div class="guias">
+    <div class="g-corte"></div>
+    <div class="g-lomb" style="left: calc(3mm + 170mm)"></div>
+    <div class="g-lomb" style="left: calc(3mm + 170mm + 16mm)"></div>
+    <div class="g-seg" style="left: 13mm; top: 13mm; width: 150mm; height: 220mm"></div>
+    <div class="g-seg" style="left: calc(3mm + 170mm + 16mm + 10mm); top: 13mm; width: 150mm; height: 220mm"></div>
+  </div>
+</div>
+</body>
+</html>
