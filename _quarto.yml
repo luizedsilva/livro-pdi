@@ -3,6 +3,9 @@ project:
 
 lang: pt-BR
 
+# Na folha de rosto e no site aparece só o ano da publicação.
+date-format: "YYYY"
+
 licence: "CC BY-NC-SA 4.0"
 
 number-depth: 2
@@ -13,24 +16,20 @@ filters:
 resources:
   - p5js
 
+syntax-highlighting: github
+
 book:
   title: "Processamento Digital de Imagens"
   subtitle: "Uma abordagem interativa com P5.js"
-  author:
-    - name: "Luiz Eduardo da Silva"
-      affiliation: "Universidade Federal de Alfenas"
-    - name: "Tiago Silveira"
-      affiliation: "Universidade Federal de Alfenas"
-  cover-image: capa.png
-  date: today
+  site-url: https://luizedsilva.github.io/livro-pdi/
   repo-url: https://github.com/luizedsilva/livro-pdi
-  repo-actions: []
-  sharing: [twitter, facebook]
-  page-footer:
-    left: "Silva, L.E e Silveira, T."
-    right:
-      - icon: github
-        href: https://github.com/luizedsilva/livro-pdi
+  repo-actions: [source, issue]
+  author:
+    - "Luiz Eduardo da Silva"
+    - "Tiago Silveira"
+  date: today
+  cover-image: capa.png
+  cover-image-alt: "Capa do livro Processamento Digital de Imagens: uma abordagem interativa com P5.js, de Luiz Eduardo da Silva e Tiago Silveira"
   chapters:
     - index.qmd
     - chapters/intro.qmd
@@ -56,15 +55,10 @@ repository:
 
 format:
   html:
-    css: styles.css
-    page-layout: article
-    navigation:
-      position: bottom
-    date-format: "DD/MM/YYYY"
     theme:
       - cosmo
-      - brand
-    cover-image: capa.png
+    css: styles.css
+
   pdf:
     cite-method: biblatex
     documentclass: book
