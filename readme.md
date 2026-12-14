@@ -83,4 +83,4 @@ O livro é publicado automaticamente através do **GitHub Actions** e disponibil
 
 ## Licença
 
-Este projeto é destinado a fins educacionais e acadêmicos.
+Este livro está licenciado sob a [Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br). O uso comercial por terceiros, incluindo a venda do livro, não é permitido sem autorização do autor. Veja o arquivo [LICENSE](LICENSE).

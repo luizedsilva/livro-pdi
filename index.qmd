@@ -29,7 +29,7 @@ Para a apresentação e visualização de algumas equações e conceitos matemá
 As figuras utilizadas neste livro foram construídas com o auxílio do **Excalidraw**, uma ferramenta de desenho vetorial simples e intuitiva, bastante adequada para a criação de diagramas e ilustrações didáticas. O Excalidraw permite produzir gráficos e esquemas com um estilo visual claro, favorecendo a comunicação de ideias e conceitos apresentados no texto. Mais informações sobre essa ferramenta podem ser encontradas em: <https://excalidraw.com>.
 
 ::: {.license}
-![](/cc-by-sa.png)
+![](/cc-by-nc-sa.png)
 
-Este trabalho está licenciado sob a Licença Creative Commons CC BY-SA 4.0.
+Este trabalho está licenciado sob a Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0). É permitido copiar, distribuir e adaptar o material, desde que seja atribuído o devido crédito ao autor, que o uso não tenha fins comerciais e que as obras derivadas sejam distribuídas sob a mesma licença. A venda deste livro por terceiros, impressa ou digital, não é permitida sem autorização do autor.
 :::
