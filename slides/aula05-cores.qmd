@@ -175,7 +175,7 @@ $$
 :::
 
 ::: {.nota}
-Clique no círculo para escolher a matiz; o triângulo liga a matiz, o branco e o preto e mostra as variações de saturação e intensidade.
+Clique ou arraste no anel para escolher a **matiz** (H); clique ou arraste no triângulo, que liga a matiz, o branco e o preto, para escolher a **saturação** (S) e o **valor** (V), de 0 a 100.
 :::
 
 ## Modelo HSI
