@@ -2,8 +2,12 @@
 // A roda de cores e o triângulo são calculados uma única vez (ou quando a
 // matiz muda) e guardados em imagens; o desenho só é refeito quando o
 // usuário clica ou arrasta no anel (noLoop + redraw).
+//
+// A matiz H é um ângulo medido como na trigonometria: 0° (vermelho) à
+// direita, crescendo no sentido anti-horário: 120° verde, 240° azul.
+// Como o eixo y da tela aponta para baixo, o ângulo na tela é -H.
 
-let hueAngle = 0;
+let hue = 0;         // matiz atual, em graus
 
 let wheelImg;      // roda de cores, desenhada uma vez
 let triImg;        // triângulo HSV da matiz atual
@@ -31,8 +35,10 @@ function draw() {
   translate(width / 2, height / 2);
 
   image(wheelImg, 0, 0);
+  drawAngleLabels();
   drawHueIndicator();
   drawTriangle();
+  drawHueValue();
   // drawRGBCube();
 }
 
@@ -47,10 +53,11 @@ function buildWheel() {
 
   for (let i = 0; i < 360; i++) {
     g.fill(i, 100, 100);
+    // a matiz i ocupa os ângulos de tela de -(i + 1) a -i;
     // um pouco mais largo que 1°, para não sobrar fresta entre os arcos
     g.arc(0, 0, D_WHEEL, D_WHEEL,
-          radians(i - 90),
-          radians(i + 1.5 - 90));
+          radians(-i - 1.5),
+          radians(-i));
   }
 
   g.fill(200);
@@ -66,9 +73,10 @@ function buildWheel() {
 // são calculados uma vez, para cada pixel do quadrado 2r x 2r.
 function buildTriangleWeights() {
   let r = R_TRI;
-  let a = { x: 0, y: -r };                                // vértice da matiz
-  let b = { x: -r * cos(PI / 6), y: r * sin(PI / 6) };    // branco
-  let c = { x: r * cos(PI / 6), y: r * sin(PI / 6) };     // preto
+  // com matiz 0°, o vértice da matiz aponta para a direita (ângulo 0)
+  let a = { x: r, y: 0 };                                  // vértice da matiz
+  let b = { x: -r * sin(PI / 6), y: -r * cos(PI / 6) };    // branco
+  let c = { x: -r * sin(PI / 6), y: r * cos(PI / 6) };     // preto
 
   let n = 2 * r;
   let w = new Float32Array(n * n * 2).fill(-1);
@@ -93,8 +101,7 @@ function buildTriangleWeights() {
 
 // Recalcula as cores do triângulo para a matiz atual
 function updateTriangle() {
-  let h = degrees(hueAngle) % 360;
-  if (h < 0) h += 360;
+  let h = hue;
 
   let n = triImg.width;
   triImg.loadPixels();
@@ -116,7 +123,7 @@ function updateTriangle() {
 
 function drawTriangle() {
   push();
-  rotate(hueAngle);
+  rotate(-radians(hue));
   image(triImg, 0, 0);
   pop();
 }
@@ -147,13 +154,35 @@ function drawHueIndicator() {
   let rInner = 120;
 
   push();
-  rotate(hueAngle);
+  rotate(-radians(hue));
 
   stroke(255);
   strokeWeight(3);
-  line(0, -rInner, 0, -rOuter);
+  line(rInner, 0, rOuter, 0);
 
   pop();
+}
+
+// Marcas de 0°, 120° e 240° fora do anel
+function drawAngleLabels() {
+  let rText = D_WHEEL / 2 + 18;
+  noStroke();
+  fill(0, 0, 25);
+  textAlign(CENTER, CENTER);
+  textSize(14);
+  for (let a of [0, 60, 120, 180, 240, 300]) {
+    let t = radians(-a);
+    text(a + "°", rText * cos(t), rText * sin(t));
+  }
+}
+
+// Valor atual da matiz, no canto
+function drawHueValue() {
+  noStroke();
+  fill(0, 0, 15);
+  textAlign(LEFT, TOP);
+  textSize(16);
+  text("H = " + round(hue) + "°", -width / 2 + 12, -height / 2 + 12);
 }
 
 // --------------------
@@ -174,7 +203,7 @@ function setHueFromMouse() {
 
   // só aceita clique no anel
   if (d > D_HOLE / 2 && d < D_WHEEL / 2) {
-    hueAngle = atan2(dy, dx) + HALF_PI;
+    hue = (degrees(-atan2(dy, dx)) + 360) % 360;
     updateTriangle();
     redraw();
   }
@@ -220,7 +249,7 @@ function drawRGBCube() {
 
   // ---------------- TRIÂNGULO ----------------
 
-  let h = degrees(hueAngle);
+  let h = hue;
   if (h < 0) h += 360;
 
   let c = color(h, 100, 100);
