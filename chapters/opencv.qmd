@@ -74,7 +74,7 @@ cv2.destroyAllWindows()
 A detecção de bordas é fundamental para a identificação de objetos. Um método amplamente utilizado é o detector de bordas de Canny:
 
 ```python
-bordas = cv2.Canny(imagem_cinza, 100, 200)
+bordas = cv2.Canny(imgcinza, 100, 200)
 cv2.imshow("Bordas Detectadas", bordas)
 cv2.waitKey(0)
 cv2.destroyAllWindows()
@@ -85,7 +85,7 @@ cv2.destroyAllWindows()
 A limiarização converte uma imagem em tons de cinza para uma imagem binária:
 
 ```python
-_, imgbin = cv2.threshold(imagem_cinza, 127, 255, cv2.THRESH_BINARY)
+_, imgbin = cv2.threshold(imgcinza, 127, 255, cv2.THRESH_BINARY)
 cv2.imshow("Imagem Binária", imgbin)
 cv2.waitKey(0)
 cv2.destroyAllWindows()

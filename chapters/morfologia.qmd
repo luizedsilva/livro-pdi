@@ -436,7 +436,7 @@ Elementos estruturantes planos são os mais utilizados na prática, pois simplif
 A **dilatação** em tons de cinza tende a realçar regiões claras e expandir máximos locais. Para um elemento estruturante plano, a dilatação é definida como:
 
 $$
-(f \oplus b)(x,y) = \max_{(s,t) \in b} { f(x - s, y - t) }
+(f \oplus b)(x,y) = \max_{(s,t) \in b} \{ f(x - s, y - t) \}
 $$
 
 Essa operação eleva os valores de intensidade nas vizinhanças definidas pelo elemento estruturante, sendo útil para realçar detalhes claros e preencher vales rasos.
@@ -446,7 +446,7 @@ Essa operação eleva os valores de intensidade nas vizinhanças definidas pelo 
 A **erosão** em tons de cinza é a operação dual da dilatação e tem como efeito principal a atenuação de regiões claras e a expansão de mínimos locais. Para um elemento estruturante plano, a erosão é definida como:
 
 $$
-(f \ominus b)(x,y) = \min_{(s,t) \in b} { f(x + s, y + t) }
+(f \ominus b)(x,y) = \min_{(s,t) \in b} \{ f(x + s, y + t) \}
 $$
 
 Essa operação é utilizada para eliminar picos isolados e reduzir variações abruptas de intensidade.
