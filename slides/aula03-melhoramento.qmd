@@ -1,0 +1,609 @@
+---
+title: "Melhoramento de imagens"
+subtitle: "Processamento Digital de Imagens · Aula 3"
+---
+
+## Objetivos da aula
+
+- Definir **vizinhança**, **distância**, **adjacência** e **conectividade** entre pixels
+- Calcular a **transformada de distância** e **rotular** componentes conexos
+- Aplicar **transformações de intensidade** e **equalização de histograma**
+- Entender a **convolução** e os principais **filtros** espaciais
+- Remover **ruído sal e pimenta** com o filtro da **mediana**
+
+::: {.nota}
+Material completo: [Capítulo 3 do livro](https://luizedsilva.github.io/livro-pdi/chapters/melhoramento.html)
+:::
+
+## O que é melhoramento
+
+:::: {.columns}
+::: {.column width="45%"}
+![](imgs-cap/melhoramento.png){width="100%"}
+:::
+::: {.column width="55%"}
+- Objetivo: tornar a imagem **mais adequada** à interpretação humana ou às **etapas seguintes**.
+- Não extrai informações quantitativas.
+- Atua sobre a **intensidade** dos pixels: realça detalhes, reduz imperfeições.
+
+::: {.nota}
+"Melhor" é **subjetivo**: depende do observador e da aplicação.
+:::
+:::
+::::
+
+# Relações entre pixels {background-color="#34244e"}
+
+## Vizinhança de um pixel
+
+Seja $p$ um pixel na posição $(i, j)$:
+
+$$
+N_4(p) = \{(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)\}
+$$
+
+$$
+N_D(p) = \{(i + 1, j + 1), (i - 1, j - 1), (i - 1, j + 1), (i + 1, j - 1)\}
+$$
+
+$$
+N_8(p) = N_4(p) \cup N_D(p)
+$$
+
+![](imgs/cap3/vizinhanca.png){width="50%" fig-align="center"}
+
+## Medidas de distância
+
+Para $p = (i_1, j_1)$ e $q = (i_2, j_2)$:
+
+| Distância | Fórmula | Vizinhança |
+|-----------|---------|-----------|
+| **Euclidiana** | $d_e = \sqrt{(i_1 - i_2)^2 + (j_1 - j_2)^2}$ | geométrica |
+| **City-block** (Manhattan) | $d_c = \lvert i_1 - i_2\rvert + \lvert j_1 - j_2\rvert$ | $N_4$ |
+| **Xadrez** (Chebyshev) | $d_x = \max(\lvert i_1 - i_2\rvert, \lvert j_1 - j_2\rvert)$ | $N_8$ |
+
+![](imgs/cap3/distancia.png){width="50%" fig-align="center"}
+
+::: {.nota}
+Distância xadrez: o número mínimo de movimentos do **rei** no tabuleiro.
+:::
+
+## Transformada de distância
+
+- Entrada: imagem **binária** (1 = objeto, 0 = fundo).
+- Saída: imagem em **tons de cinza**; cada pixel guarda a **distância ao fundo**.
+
+. . .
+
+Duas varreduras:
+
+- **Direta** (de cima para baixo): usa os vizinhos **acima** e à **esquerda**;
+- **Inversa** (de baixo para cima): usa os vizinhos à **direita** e **abaixo**, corrigindo os valores.
+
+. . .
+
+Juntas, propagam a distância em **todas as direções**, como num **relaxamento** iterativo.
+
+## O algoritmo
+
+```c
+/* Fase 1 — varredura direta */
+for (y = 0; y < altura; y++)
+    for (x = 0; x < largura; x++)
+        if (D[y][x] != 0)
+            D[y][x] = min(D[y-1][x] + 1, D[y][x-1] + 1);
+
+/* Fase 2 — varredura inversa */
+for (y = altura-1; y >= 0; y--)
+    for (x = largura-1; x >= 0; x--) {
+        if (D[y][x] != 0)
+            D[y][x] = min(D[y][x+1] + 1, D[y+1][x] + 1, D[y][x]);
+        if (D[y][x] > maxDist)
+            maxDist = D[y][x];
+    }
+```
+
+::: {.nota}
+Inicialização: `D = 0` no fundo e `D = INF` no objeto. No fim, `maxDist` é o **maior nível de cinza**.
+:::
+
+## Simulação: transformada de distância
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/distance/" height="460"}
+:::
+
+## Adjacência
+
+- Fixa-se um conjunto $V$ de intensidades: ex. $V = \{1\}$ numa imagem binária.
+- $p$ e $q$ são **adjacentes-4** (ou **-8**) se:
+  - ambos têm valor em $V$, e
+  - $q \in N_4(p)$ (ou $q \in N_8(p)$).
+
+. . .
+
+Um **caminho** de $p$ até $q$ é uma sequência de pixels distintos
+
+$$
+(i_1, j_1), (i_2, j_2), \dots, (i_n, j_n)
+$$
+
+em que cada par consecutivo é **adjacente**.
+
+## Conectividade
+
+- Seja $S$ um subconjunto de pixels.
+- $p$ e $q$ estão **conectados em $S$** se há um caminho entre eles só com pixels de $S$.
+
+. . .
+
+- O conjunto dos pixels de $S$ conectados a $p$ é um **componente conexo**.
+- Um componente conexo forma uma **região** (ou **forma**) da imagem.
+- Os pixels fora das regiões de interesse são o **fundo**.
+
+## Região e borda
+
+![](imgs/cap3/regiao-borda.png){width="85%" fig-align="center"}
+
+- **Borda interna**: pixels da **região** com ao menos um vizinho no **fundo**.
+- **Borda externa**: pixels do **fundo** com ao menos um vizinho na **região**.
+
+## O paradoxo da conectividade
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap3/paradoxo.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Usar a **mesma** vizinhança na borda e na região gera **ambiguidade** entre dentro e fora.
+- Regra: borda com $N_8$ → região com $N_4$; borda com $N_4$ → região com $N_8$.
+
+::: {.nota}
+Em (a), a região é 8-conectada pela diagonal e a borda, 4-conectada, não a "invade".
+:::
+:::
+::::
+
+## Rotulação de componentes conexos
+
+Atribui um **rótulo** diferente a cada região de uma imagem binária.
+
+1. **Primeira varredura**: para cada pixel do objeto, olha os vizinhos **acima** ($r$) e à **esquerda** ($t$):
+   - nenhum rotulado → **novo rótulo**;
+   - só um rotulado → copia o rótulo;
+   - os dois com rótulos diferentes → registra uma **equivalência**.
+2. **Resolve as equivalências** (classes de equivalência).
+3. **Segunda varredura**: troca cada rótulo pelo **representante** da classe.
+
+::: {.nota}
+Resultado: imagem em tons de cinza com tantos tons quantas forem as regiões.
+:::
+
+## Simulação: rotulação
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/rotula/" height="460"}
+:::
+
+# Transformações de intensidade {background-color="#34244e"}
+
+## Domínios de processamento
+
+- **Domínio espacial**: opera **diretamente sobre os pixels**.
+- **Domínio da frequência**: transforma a imagem (ex.: **Fourier**), opera e reconstrói.
+
+. . .
+
+No domínio espacial:
+
+$$
+g(x,y) = T\left[f(x,y)\right]
+$$
+
+- $f$: imagem de entrada; $g$: imagem de saída; $T$: operador.
+- $T$ pode agir sobre **um pixel** ou sobre uma **vizinhança**.
+
+## Transformações pontuais
+
+O nível de saída $s$ depende **só** do nível de entrada $r$ do mesmo pixel: $s = T(r)$.
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/transform/" height="440"}
+:::
+
+## Linear e logarítmica
+
+**Linear**: $a$ controla o **contraste** e $b$ o **brilho**.
+
+$$
+g(x,y) = a\,f(x,y) + b
+$$
+
+. . .
+
+**Logarítmica**: **expande** os valores baixos e **comprime** os altos; útil com grande **faixa dinâmica** (imagens médicas, espectrais).
+
+$$
+g(x,y) = c\,\log\!\left(1 + f(x,y)\right), \qquad c = \frac{max}{\log(1 + max)}
+$$
+
+::: {.nota}
+$max = L - 1$ é a maior intensidade possível.
+:::
+
+## Implementação com tabela (LUT)
+
+```c
+image logarithm(image img) {
+    image out = img_clone(img);
+    int max = img->ml;
+    int T[max + 1];
+    for (int i = 0; i < max + 1; i++)
+        T[i] = log(i + 1) / log(max + 1) * max;
+    for (int i = 0; i < img->nr * img->nc; i++)
+        out->px[i] = T[img->px[i]];
+    return out;
+}
+```
+
+- A transformação é calculada **uma vez** para cada nível de cinza.
+- Depois, cada pixel é só uma **consulta** na tabela `T`.
+
+## Potência (correção gama)
+
+$$
+g(x,y) = c\,\left[f(x,y)\right]^{\gamma}
+$$
+
+- $\gamma < 1$: **clareia** a imagem;
+- $\gamma > 1$: **escurece** a imagem.
+
+```c
+for (int i = 0; i < max + 1; i++)
+    T[i] = pow(i, gamma) / pow(max + 1, gamma) * max;
+```
+
+## Simulação: correção gama
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/potencia/" height="460"}
+:::
+
+## Linear por partes
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap3/partes.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Pontos $A = (0,0)$, $B = (x_1,y_1)$, $C = (x_2,y_2)$, $D = (L-1,L-1)$.
+- Cada trecho é uma reta $y = a x + b$, com $a = \frac{y_2 - y_1}{x_2 - x_1}$.
+- Exemplo ($L = 8$, $B = (2,5)$, $C = (4,6)$): $T = [0, 3, 5, 6, 6, 6, 7, 7]$.
+:::
+::::
+
+::: {.nota}
+Vantagem: **flexibilidade**. Desvantagem: **mais parâmetros**.
+:::
+
+## Simulação: linear por partes
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/linear/" height="460"}
+:::
+
+::: {.nota}
+Mova os pontos B (vermelho) e C (verde) para ajustar o contraste.
+:::
+
+# Histograma {background-color="#34244e"}
+
+## Histograma de uma imagem
+
+- Descreve a **distribuição** dos níveis de intensidade dos pixels.
+- **Baixo contraste**: histograma **concentrado** numa faixa estreita.
+- **Bom contraste**: histograma **espalhado** pela escala.
+
+. . .
+
+**Equalização**: redistribui os níveis de forma aproximadamente **uniforme** para maximizar o **contraste global**.
+
+::: {.nota}
+Simples e eficaz, mas pode **amplificar o ruído**.
+:::
+
+## Mapeamento de intensidade
+
+$$
+s_k = T(r_k) = (L - 1)\sum_{j=0}^{k} p_r(r_j)
+            = \frac{L - 1}{MN}\sum_{j=0}^{k} n_j
+$$
+
+- $L$: número de tons de cinza; $k = 0, 1, \ldots, L - 1$;
+- $n_k$: número de pixels de intensidade $k$ (o **histograma**);
+- $p_r(r_k) = n_k / MN$: probabilidade do nível $k$;
+- $M \times N$: dimensões da imagem.
+
+## Exemplo: imagem 64 × 64, 3 bits
+
+$MN = 4096$ pixels, $L = 2^3 = 8$ níveis:
+
+| $r_k$ | $n_k$ | $n_k/MN$ | $s_k$ | $s_k$ (arred.) |
+|:-----:|------:|:--------:|:-----:|:--------------:|
+| 0 | 790 | 0,19 | 1,33 | 1 |
+| 1 | 1023 | 0,25 | 3,08 | 3 |
+| 2 | 850 | 0,21 | 4,55 | 5 |
+| 3 | 656 | 0,16 | 5,67 | 6 |
+| 4 | 329 | 0,08 | 6,23 | 6 |
+| 5 | 245 | 0,06 | 6,65 | 7 |
+| 6 | 122 | 0,03 | 6,86 | 7 |
+| 7 | 81 | 0,02 | 7,00 | 7 |
+
+## Equalização em C
+
+```c
+// histograma
+for (int i = 0; i < L; i++)
+    n[i] = 0;
+for (int i = 0; i < M * N; i++)
+    n[in->px[i]]++;
+
+// função de transformação T (LUT): soma acumulada
+sum = 0;
+for (int i = 0; i < L; i++) {
+    sum = sum + n[i];
+    T[i] = 1.0 * (L - 1) / (M * N) * sum;
+}
+
+// equalização
+for (int i = 0; i < M * N; i++)
+    out->px[i] = T[in->px[i]];
+```
+
+## Simulação: equalização
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/histograma/" height="460"}
+:::
+
+::: {.nota}
+Carregue uma imagem: aparecem a original, o histograma, a imagem equalizada e o novo histograma.
+:::
+
+# Filtragem {background-color="#34244e"}
+
+## Filtragem espacial
+
+- Operadores que atuam sobre a **vizinhança** de cada pixel.
+- **Realçam** bordas e detalhes ou **atenuam** ruídos e variações abruptas.
+
+. . .
+
+- **Filtros lineares**: baseados em **convolução**.
+- **Filtros não lineares**: não obedecem às propriedades de linearidade (ex.: **mediana**).
+
+## Convolução
+
+- Calcula a intensidade de um pixel a partir de seus **vizinhos**, com **pesos** diferentes.
+- Uma **máscara** (*kernel*) **desliza** sobre a imagem; em cada posição, faz uma **soma ponderada**.
+
+$$
+g(i,j) = \sum_{y=-a}^{a} \sum_{x=-b}^{b} w(y,x)\, f(i+y, j+x)
+$$
+
+- $f$: entrada; $g$: saída; $w$: máscara; $a$ e $b$: tamanho do kernel.
+
+## Convolução em C
+
+```c
+for (i = a; i < nl - a; i++)
+  for (j = b; j < nc - b; j++) {
+    int sum = 0;
+    for (y = -a; y <= a; y++)
+      for (x = -b; x <= b; x++)
+        sum += W[y][x] * F[i+y][j+x];
+    G[i][j] = sum;
+  }
+```
+
+::: {.nota}
+As bordas da imagem (as primeiras e últimas `a` linhas e `b` colunas) não são calculadas.
+:::
+
+## Simulação: convolução
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/convolucao/" height="440"}
+:::
+
+::: {.nota}
+Use "continuar" e "pausar"; clique na imagem para acelerar ou desacelerar.
+:::
+
+## Operadores lineares
+
+Seja $H[f(x,y)] = g(x,y)$. O operador $H$ é **linear** se
+
+$$
+H[a_i f_i(x,y) + a_j f_j(x,y)] = a_i H[f_i(x,y)] + a_j H[f_j(x,y)]
+$$
+
+ou seja, $= a_i g_i(x,y) + a_j g_j(x,y)$.
+
+. . .
+
+- Propriedades: **aditividade** e **homogeneidade**.
+- A convolução é linear; a **mediana** não é.
+
+## Filtros: suavização e realce
+
+:::: {.columns}
+::: {.column width="33%"}
+**Passa-baixa** (média)
+
+$$
+\begin{bmatrix}
+\tfrac19 & \tfrac19 & \tfrac19 \\
+\tfrac19 & \tfrac19 & \tfrac19 \\
+\tfrac19 & \tfrac19 & \tfrac19
+\end{bmatrix}
+$$
+:::
+::: {.column width="33%"}
+**Passa-alta**
+
+$$
+\begin{bmatrix}
+0 & 1 & 0 \\
+1 & -4 & 1 \\
+0 & 1 & 0
+\end{bmatrix}
+$$
+:::
+::: {.column width="33%"}
+**Sharpen** (realce)
+
+$$
+\begin{bmatrix}
+0 & -1 & 0 \\
+-1 & 5 & -1 \\
+0 & -1 & 0
+\end{bmatrix}
+$$
+:::
+::::
+
+**Regra prática** (soma dos coeficientes do kernel):
+
+- **Passa-baixa**: soma **1**; atenua altas frequências → **suaviza**.
+- **Passa-alta**: soma **0**; atenua regiões suaves → realça **bordas**.
+- **High-boost**: soma **maior que 1**; preserva a imagem e **realça**.
+
+## Filtros de borda: Prewitt e Sobel
+
+:::: {.columns}
+::: {.column width="50%"}
+**Prewitt** horizontal e vertical
+
+$$
+\begin{bmatrix}
+-1 & -1 & -1 \\
+0 & 0 & 0 \\
+1 & 1 & 1
+\end{bmatrix}
+\quad
+\begin{bmatrix}
+-1 & 0 & 1 \\
+-1 & 0 & 1 \\
+-1 & 0 & 1
+\end{bmatrix}
+$$
+:::
+::: {.column width="50%"}
+**Sobel** horizontal e vertical
+
+$$
+\begin{bmatrix}
+-1 & -2 & -1 \\
+0 & 0 & 0 \\
+1 & 2 & 1
+\end{bmatrix}
+\quad
+\begin{bmatrix}
+-1 & 0 & 1 \\
+-2 & 0 & 2 \\
+-1 & 0 & 1
+\end{bmatrix}
+$$
+:::
+::::
+
+::: {.nota}
+A soma dos coeficientes é **zero**: são filtros **passa-alta**. A identidade (1 no centro, 0 no resto) não altera a imagem.
+:::
+
+## Simulação: filtros
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/filtro/" height="500"}
+:::
+
+# Ruído {background-color="#34244e"}
+
+## Ruído
+
+- Variação **indesejada** de intensidade, introduzida na **aquisição** ou na **transmissão**.
+- Operações de realce podem **amplificá-lo**.
+
+. . .
+
+Melhorar é um **compromisso** entre **realce de detalhes** e **supressão de ruído**.
+
+## Ruído sal e pimenta
+
+Ruído **impulsivo**: pixels isolados **pretos (0)** e **brancos (255)**.
+
+$$
+g(x,y) =
+\begin{cases}
+0, & \text{com probabilidade } p_p \\
+255, & \text{com probabilidade } p_s \\
+f(x,y), & \text{com probabilidade } 1 - (p_p + p_s)
+\end{cases}
+$$
+
+- Causas: falhas de **sensores**, erros de **transmissão**, pixels **mortos** ou saturados.
+- **Não gaussiano**; afeta só uma **fração** dos pixels, de forma **esparsa**.
+
+## Filtro da mediana
+
+- O **filtro da média** (linear) não serve: **borra** a imagem.
+- **Mediana**: troca o pixel pelo valor **mediano** da vizinhança.
+  - remove **impulsos** isolados;
+  - **preserva as bordas**.
+
+. . .
+
+- **Mediana adaptativa**: ajusta o **tamanho da janela** conforme a densidade do ruído.
+
+## Simulação: sal e pimenta e mediana
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/mediana/" height="460"}
+:::
+
+::: {.nota}
+Gere o ruído com as probabilidades escolhidas e depois aplique a mediana.
+:::
+
+## Exercícios
+
+1. Qual a diferença entre **melhoramento** e **restauração**? Por que o melhoramento depende da percepção humana?
+2. Como é o **histograma** de uma imagem de baixo contraste? Que transformação a melhora?
+3. Numa imagem de 8 bits, calcule o **negativo** dos níveis 0, 50, 120, 200 e 255.
+4. Compare filtros **lineares** e **não lineares**; **média** e **mediana**. Quando usar cada um?
+5. Implemente o **negativo**, a transformação **logarítmica** e a **correção gama** ($\gamma = 0{,}5$ e $\gamma = 2{,}0$) e compare.
+6. Implemente os filtros de **média** e de **mediana** $3 \times 3$ e compare-os em imagens com ruído.
+
+## Atividade: rotulagem
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap3/beans.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Conte os **componentes conexos** de imagens como a bandeja de feijões (formas pretas, fundo branco).
+- Use a **rotulação** vista na aula.
+- Entrada: um arquivo **PGM** pela linha de comando.
+- Saída: `#componentes= XX`; opcionalmente, a imagem **rotulada**.
+:::
+::::
+
+## Atividade: marca d'água invisível
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap3/marca.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Marca d'água **visível**: $f_w = (1 - \alpha)f + \alpha w$.
+- **Invisível**: a marca vai para os **2 bits menos significativos** (LSB):
+
+$$
+f_w = 4\left(\frac{f}{4}\right) + \frac{w}{64}
+$$
+
+- Extração: zerar os **6 bits mais significativos** e reescalar a intensidade.
+:::
+::::

@@ -1,0 +1,30 @@
+---
+title: "Processamento Digital de Imagens: slides das aulas"
+subtitle: "Uma abordagem interativa com P5.js"
+format:
+  html:
+    theme: cosmo
+    toc: false
+---
+
+Slides das aulas de **Processamento Digital de Imagens**, feitos a partir do
+[livro](https://luizedsilva.github.io/livro-pdi/). As aplicações interativas em p5.js
+do livro funcionam nos próprios slides.
+
+Nos slides, tecle **F** para tela cheia, **S** para as notas do apresentador e
+**Esc** para a visão geral.
+
+| Aula | Tema | Capítulo do livro |
+|:----:|------|-------------------|
+| 1 | [Introdução ao processamento digital de imagens](aula01-introducao.html) | [Capítulo 1](https://luizedsilva.github.io/livro-pdi/chapters/intro.html) |
+| 2 | [Amostragem e quantização](aula02-amostragem.html) | [Capítulo 2](https://luizedsilva.github.io/livro-pdi/chapters/amostragem.html) |
+| 3 | [Melhoramento de imagens](aula03-melhoramento.html) | [Capítulo 3](https://luizedsilva.github.io/livro-pdi/chapters/melhoramento.html) |
+| 4 | [Transformada de Fourier](aula04-fourier.html) | [Capítulo 4](https://luizedsilva.github.io/livro-pdi/chapters/fourier.html) |
+| 5 | [Imagens coloridas](aula05-cores.html) | [Capítulo 5](https://luizedsilva.github.io/livro-pdi/chapters/cor.html) |
+| 6 | [Compressão de imagens](aula06-compressao.html) | [Capítulo 6](https://luizedsilva.github.io/livro-pdi/chapters/compressao.html) |
+| 7 | [Morfologia matemática binária](aula07-morfologia-binaria.html) | [Capítulo 7](https://luizedsilva.github.io/livro-pdi/chapters/morfologia.html) |
+| 8 | [Morfologia matemática em tons de cinza](aula08-morfologia-cinza.html) | [Capítulo 7](https://luizedsilva.github.io/livro-pdi/chapters/morfologia.html) |
+| 9 | [Segmentação de imagens](aula09-segmentacao.html) | [Capítulo 8](https://luizedsilva.github.io/livro-pdi/chapters/segmentacao.html) |
+| 10 | [Representação e descrição](aula10-representacao.html) | [Capítulo 9](https://luizedsilva.github.io/livro-pdi/chapters/representacao.html) |
+| 11 | [Reconhecimento e interpretação de imagens](aula11-interpretacao.html) | [Capítulo 10](https://luizedsilva.github.io/livro-pdi/chapters/interpretacao.html) |
+| 12 | [Introdução ao OpenCV](aula12-opencv.html) | [Capítulo 11](https://luizedsilva.github.io/livro-pdi/chapters/opencv.html) |

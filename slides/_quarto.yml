@@ -1,0 +1,34 @@
+# Slides das aulas de Processamento Digital de Imagens (Quarto + reveal.js),
+# feitos a partir do livro.
+#
+# Gerar:      quarto render slides         (saída em slides/_site)
+# Publicar:   o workflow do livro copia slides/_site para _book/slides
+project:
+  type: default
+  output-dir: _site
+
+lang: pt-BR
+
+# O mesmo filtro do livro: os blocos ::: {.simulacao url=...} viram as
+# aplicações interativas em p5.js (iframe).
+filters:
+  - ../simulacao.lua
+
+syntax-highlighting: github
+
+author: "Luiz Eduardo da Silva"
+
+format:
+  revealjs:
+    theme: [default, slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.06
+    slide-number: c/t
+    hash: true
+    footer: "Processamento Digital de Imagens · Luiz Eduardo da Silva"
+    menu: true
+    transition: none
+    code-overflow: wrap
+    code-line-numbers: false
+    link-external-newwindow: true

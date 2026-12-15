@@ -1,0 +1,177 @@
+---
+title: "Morfologia matemática em tons de cinza"
+subtitle: "Processamento Digital de Imagens · Aula 8"
+---
+
+## Objetivos da aula
+
+- Revisar as operações da **morfologia binária**
+- Estender a morfologia para imagens em **tons de cinza** (morfologia **numérica**)
+- Conhecer **dilatação**, **erosão**, **abertura** e **fechamento** por **máximo** e **mínimo**
+- Realçar detalhes com **top-hat** e **bottom-hat**
+
+::: {.nota}
+Material completo: [Capítulo 7 do livro](https://luizedsilva.github.io/livro-pdi/chapters/morfologia.html)
+:::
+
+## Revisão: morfologia binária
+
+| Operação | Definição | Efeito |
+|---|---|---|
+| **Dilatação** | $I \oplus B = \{p : I \cap B_p \neq \emptyset\}$ | **expande** os objetos |
+| **Erosão** | $I \ominus B = \{p : \breve{B}_p \subseteq I\}$ | **reduz** os objetos |
+| **Abertura** | $I \circ B = \delta_B(\varepsilon_B(I))$ | remove estruturas **pequenas** |
+| **Fechamento** | $I \bullet B = \varepsilon_B(\delta_B(I))$ | preenche **buracos** |
+
+. . .
+
+- As operações binárias usam **conjuntos**: união e interseção.
+- Mas numa imagem em tons de cinza um pixel não está só "dentro" ou "fora": ele tem uma **intensidade**.
+
+# Morfologia numérica {background-color="#34244e"}
+
+## De conjuntos para máximos e mínimos
+
+As operações de conjunto viram operações **aritméticas**:
+
+| Binária | Tons de cinza |
+|:---:|:---:|
+| **União** $\cup$ | **máximo** (max) |
+| **Interseção** $\cap$ | **mínimo** (min) |
+
+. . .
+
+- **Dilatação**: cada pixel recebe o **maior** valor da sua vizinhança → **expande regiões claras**.
+- **Erosão**: cada pixel recebe o **menor** valor da vizinhança → **expande regiões escuras**.
+- Em vez de incluir ou remover pixels, as operações fazem **modificações graduais** de intensidade.
+
+## Elemento estruturante
+
+Na morfologia em tons de cinza, o elemento estruturante $b$ também pode ser uma **função**:
+
+- **Plano** (*flat*): valor **constante**, geralmente zero;
+- **Não plano** (*non-flat*): função com valores **variados**.
+
+. . .
+
+::: {.nota}
+Os elementos **planos** são os mais usados na prática: simplificam as operações e a interpretação dos resultados.
+:::
+
+## Dilatação
+
+Com elemento estruturante **plano**:
+
+$$
+(f \oplus b)(x,y) = \max_{(s,t) \in b} \{ f(x - s, y - t) \}
+$$
+
+- **Eleva** as intensidades nas vizinhanças.
+- Realça **regiões claras** e expande **máximos locais**.
+- Preenche **vales rasos**.
+
+## Erosão
+
+Operação **dual** da dilatação:
+
+$$
+(f \ominus b)(x,y) = \min_{(s,t) \in b} \{ f(x + s, y + t) \}
+$$
+
+- **Atenua** as regiões claras e expande **mínimos locais**.
+- Elimina **picos isolados**.
+- Reduz variações **abruptas** de intensidade.
+
+## Abertura e fechamento
+
+**Abertura**: erosão seguida de dilatação
+
+$$
+f \circ b = (f \ominus b) \oplus b
+$$
+
+- Remove **picos brilhantes** menores que o elemento estruturante e preserva as regiões maiores.
+
+. . .
+
+**Fechamento**: dilatação seguida de erosão
+
+$$
+f \bullet b = (f \oplus b) \ominus b
+$$
+
+- Preenche **vales escuros** e suaviza descontinuidades negativas da superfície de intensidade.
+
+## Top-hat
+
+$$
+\text{That}(f) = f - (f \circ b)
+$$
+
+- Também chamado *white top-hat*.
+- A abertura remove os **objetos claros pequenos**, que não contêm o elemento estruturante...
+- ...e a subtração devolve **exatamente esses objetos**.
+
+. . .
+
+::: {.nota}
+Evidencia **detalhes brilhantes** sobre fundo escuro ou com variação suave de intensidade.
+:::
+
+## Bottom-hat
+
+$$
+\text{Bhat}(f) = (f \bullet b) - f
+$$
+
+- Também chamado *black top-hat*.
+- O fechamento elimina as **regiões escuras pequenas**...
+- ...e a subtração devolve **exatamente essas regiões**.
+
+. . .
+
+::: {.nota}
+Destaca **objetos escuros** pequenos sobre fundo claro; os dois compensam **iluminação não uniforme**.
+:::
+
+## Operações em tons de cinza
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/cinza/" height="460"}
+:::
+
+::: {.nota}
+Erosão, dilatação, abertura, fechamento, top-hat e bottom-hat sobre uma imagem em tons de cinza.
+:::
+
+## Aplicações
+
+- **Realce** e **suavização** de imagens;
+- supressão de **ruído impulsivo**;
+- extração de **estruturas** relevantes;
+- **pré-processamento** para segmentação;
+- análise de **superfícies** e **texturas**.
+
+. . .
+
+Por preservar características **geométricas**, é muito útil em imagens **naturais** e **médicas**: inspeção visual, análise biomédica, processamento de documentos.
+
+## Considerações finais
+
+- A morfologia analisa a imagem pela **forma**, e não só pela intensidade ou frequência.
+- Em tons de cinza, vira um **filtro não linear** de **máximos** e **mínimos** locais.
+- Combinando operadores básicos surgem técnicas mais sofisticadas, como **top-hat** e **bottom-hat**.
+
+. . .
+
+::: {.nota}
+O sucesso depende da escolha do **elemento estruturante** e de conhecer as características da imagem.
+:::
+
+## Exercícios
+
+1. O que é **morfologia matemática**, qual o objetivo das suas operações e em que tipos de imagem são mais usadas?
+2. Explique o efeito de aplicar **erosão seguida de dilatação** e **dilatação seguida de erosão**; compare.
+3. Como extrair **bordas** com operações morfológicas? Qual a diferença entre borda **interna** e **externa**?
+4. Use operações morfológicas para melhorar uma imagem **segmentada**: remover objetos pequenos e preencher falhas.
+5. Compare a morfologia com **filtros lineares** (média) e com **limiarização**. Quais as vantagens?
+6. Discuta como a escolha do **elemento estruturante** influencia os resultados em documentos, imagens médicas e visão computacional.

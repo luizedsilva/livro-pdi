@@ -77,6 +77,38 @@ livro-pdi/
 └── .github/workflows/
 ```
 
+## Slides das aulas
+
+A pasta `slides/` tem os slides das 12 aulas da disciplina, um arquivo por aula (`aula01-introducao.qmd` …
+`aula12-opencv.qmd`), feitos a partir dos capítulos do livro. É um projeto Quarto separado, no formato
+[reveal.js](https://quarto.org/docs/presentations/revealjs/) (HTML), com as mesmas aplicações interativas
+em p5.js do livro.
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `slides/_quarto.yml` | Configuração: tamanho do slide (1280×720), tema, rodapé e o filtro `../simulacao.lua`. |
+| `slides/index.qmd` | Página inicial, com a lista das aulas e os links para os capítulos. |
+| `slides/slides.scss` | Tema: cores da capa, títulos, figuras e aplicações interativas. |
+| `slides/imgs`, `slides/imgs-CC`, `slides/imgs-cap` | Links para `imgs`, `imgs-CC` e `chapters/imgs`: os slides usam as figuras do livro. |
+
+A morfologia matemática (capítulo 7) ocupa duas aulas: a 7 (binária) e a 8 (tons de cinza). Por isso,
+da aula 9 em diante, o número da aula é o do capítulo mais um.
+
+Para gerar, rode os comandos **na pasta do livro**, não dentro de `slides/`:
+
+```bash
+quarto render slides                         # todas as aulas em slides/_site/
+quarto render slides/aula02-amostragem.qmd   # só uma aula
+quarto preview slides                        # com atualização automática
+```
+
+Na apresentação, `F` põe em tela cheia, `S` abre as notas do apresentador e `M` abre o menu com a lista
+dos slides. As aplicações p5.js entram como no livro, com `::: {.simulacao url="..." height="460"}`; nos
+slides, a altura não deve passar de 500. Os slides de seção usam `# Título {background-color="#34244e"}`.
+
+No GitHub, o workflow gera os slides depois do livro e os copia para `_book/slides`; por isso eles
+ficam em `…/livro-pdi/slides/`.
+
 ## Publicação
 
 O livro é publicado automaticamente através do **GitHub Actions** e disponibilizado via **GitHub Pages**.

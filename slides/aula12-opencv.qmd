@@ -1,0 +1,239 @@
+---
+title: "Introdução ao OpenCV"
+subtitle: "Processamento Digital de Imagens · Aula 12"
+---
+
+## Objetivos da aula
+
+- Conhecer a biblioteca **OpenCV** e o módulo `cv2` do Python
+- **Ler**, **exibir** e **gravar** imagens
+- Fazer operações básicas: **conversão de cores**, **redimensionamento** e **recorte**
+- Aplicar **filtros**, **detecção de bordas** e **limiarização** com poucas linhas de código
+
+::: {.nota}
+Material completo: [Capítulo 11 do livro](https://luizedsilva.github.io/livro-pdi/chapters/opencv.html)
+:::
+
+## O que é o OpenCV
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs-cap/python.png){width="100%"}
+:::
+::: {.column width="50%"}
+- ***Open Source Computer Vision Library***: biblioteca para **visão computacional** e **processamento de imagens**.
+- Criada pela **Intel**; distribuída como **software livre**.
+- Interfaces para várias linguagens, com destaque para **Python** e **C++**.
+:::
+::::
+
+## Visão computacional
+
+Permitir que computadores **interpretem** informações visuais do mundo real, usando:
+
+- **processamento de imagens**;
+- **reconhecimento de padrões**;
+- **aprendizado de máquina**.
+
+. . .
+
+O OpenCV traz **implementações eficientes** desses algoritmos: o que fizemos "à mão" em C nas aulas anteriores vira uma **chamada de função**.
+
+# Primeiros passos {background-color="#34244e"}
+
+## Instalação e importação
+
+```bash
+pip install opencv-python
+```
+
+```python
+import cv2
+```
+
+::: {.nota}
+Para os módulos extras (*contrib*): `pip install opencv-contrib-python`.
+:::
+
+## Ler e exibir uma imagem
+
+```python
+import cv2
+
+imagem = cv2.imread("imagem.jpg")
+cv2.imshow("Imagem Original", imagem)
+cv2.waitKey(0)
+cv2.destroyAllWindows()
+```
+
+- `imread`: lê o arquivo (retorna `None` se falhar);
+- `imshow`: abre uma janela com a imagem;
+- `waitKey(0)`: espera uma tecla; `destroyAllWindows`: fecha as janelas.
+
+. . .
+
+```python
+cv2.imwrite("imagem_salva.jpg", imagem)    # grava a imagem
+```
+
+## Cores: BGR, não RGB
+
+No OpenCV, as imagens coloridas estão em **BGR** (*Blue, Green, Red*).
+
+```python
+cinza = cv2.cvtColor(imagem, cv2.COLOR_BGR2GRAY)
+cv2.imshow("Imagem em Cinza", cinza)
+cv2.waitKey(0)
+```
+
+. . .
+
+Outras conversões com `cvtColor`:
+
+```python
+rgb = cv2.cvtColor(imagem, cv2.COLOR_BGR2RGB)
+hsv = cv2.cvtColor(imagem, cv2.COLOR_BGR2HSV)
+```
+
+::: {.nota}
+Os espaços de cor (RGB, HSV...) foram vistos na aula de **cor**.
+:::
+
+## Redimensionar e recortar
+
+```python
+imgresize = cv2.resize(imagem, (300, 200))   # (largura, altura)
+cv2.imshow("Imagem Redimensionada", imgresize)
+cv2.waitKey(0)
+```
+
+. . .
+
+A imagem é uma **matriz** (NumPy): um recorte (**ROI**, *Region of Interest*) é só um fatiamento.
+
+```python
+corte = imagem[y_inicio:y_fim, x_inicio:x_fim]
+```
+
+::: {.nota}
+Atenção à ordem: na matriz, primeiro **linhas** ($y$), depois **colunas** ($x$).
+:::
+
+# Processamento de imagens {background-color="#34244e"}
+
+## Filtragem e redução de ruído
+
+O filtro **Gaussiano** suaviza a imagem e reduz o ruído:
+
+```python
+imgsuave = cv2.GaussianBlur(imagem, (5, 5), 0)
+cv2.imshow("Imagem Suavizada", imgsuave)
+cv2.waitKey(0)
+```
+
+. . .
+
+Outros filtros de suavização:
+
+```python
+media   = cv2.blur(imagem, (5, 5))      # filtro da média
+mediana = cv2.medianBlur(imagem, 5)     # filtro da mediana
+```
+
+## Detecção de bordas
+
+O detector de **Canny**, visto na aula de **segmentação**:
+
+```python
+bordas = cv2.Canny(cinza, 100, 200)
+cv2.imshow("Bordas Detectadas", bordas)
+cv2.waitKey(0)
+```
+
+- Entrada em **tons de cinza**;
+- `100` e `200`: os dois limiares da **histerese**.
+
+## Limiarização
+
+Converte uma imagem em tons de cinza numa imagem **binária**:
+
+```python
+_, imgbin = cv2.threshold(cinza, 127, 255, cv2.THRESH_BINARY)
+cv2.imshow("Imagem Binária", imgbin)
+cv2.waitKey(0)
+```
+
+- `127`: o **limiar** $T$;
+- `255`: o valor dado aos pixels **acima** do limiar;
+- a função devolve dois valores: o limiar usado e a imagem.
+
+## Um pipeline completo
+
+```python
+import cv2
+
+imagem = cv2.imread("imagem.jpg")
+if imagem is None:
+    print("Erro ao carregar a imagem!")
+else:
+    cinza  = cv2.cvtColor(imagem, cv2.COLOR_BGR2GRAY)
+    suave  = cv2.GaussianBlur(cinza, (5, 5), 0)
+    bordas = cv2.Canny(suave, 100, 200)
+    _, imgbin = cv2.threshold(suave, 127, 255, cv2.THRESH_BINARY)
+    cv2.imshow("Bordas", bordas)
+    cv2.imshow("Binária", imgbin)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+```
+
+::: {.nota}
+Leitura → conversão → filtragem → bordas e segmentação: as etapas das aulas anteriores.
+:::
+
+# Aplicações {background-color="#34244e"}
+
+## Vídeo da webcam
+
+```python
+cap = cv2.VideoCapture(0)
+while True:
+    ret, frame = cap.read()                       # um quadro por vez
+    cinza = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    cv2.imshow("frame", cinza)
+    if cv2.waitKey(1) & 0xFF == ord("q"):         # sai com a tecla q
+        break
+cap.release()
+cv2.destroyAllWindows()
+```
+
+::: {.nota}
+Cada quadro do vídeo é uma imagem: as mesmas operações valem em **tempo real**.
+:::
+
+## Aplicações práticas
+
+Com essas operações básicas, é possível desenvolver:
+
+- **reconhecimento facial**;
+- sistemas de **vigilância**;
+- análise de **imagens médicas**;
+- visão computacional em **robótica**;
+- processamento de **vídeos em tempo real**.
+
+## Considerações finais
+
+- O OpenCV é uma **base sólida** para aplicações de visão computacional.
+- As operações fundamentais: **leitura**, **conversão**, **filtragem**, **segmentação** e **detecção de bordas**.
+- Entender os algoritmos (como fizemos em C) ajuda a **escolher** e **ajustar** os parâmetros das funções prontas.
+
+::: {.nota}
+Documentação oficial: [docs.opencv.org](https://docs.opencv.org)
+:::
+
+## Para praticar
+
+1. Leia uma imagem colorida, converta-a para **tons de cinza** e grave o resultado com `imwrite`.
+2. **Redimensione** a imagem para metade da largura e da altura e **recorte** uma região de interesse.
+3. Compare os filtros da **média**, **Gaussiano** e da **mediana** numa imagem com ruído.
+4. Varie os limiares do **Canny** e da **limiarização** e observe o efeito no resultado.
+5. Aplique o pipeline **cinza → suavização → bordas** em tempo real, nos quadros da **webcam**.

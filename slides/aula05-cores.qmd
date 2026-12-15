@@ -1,0 +1,301 @@
+---
+title: "Imagens coloridas"
+subtitle: "Processamento Digital de Imagens · Aula 5"
+---
+
+## Objetivos da aula
+
+- Entender a **percepção da cor** e o **espectro visível**
+- Descrever uma cor por **matiz**, **saturação** e **brilho**
+- Conhecer os **modelos de cor**: RGB, CMY/CMYK, HSV e HSI
+- **Converter** cores entre modelos e representar imagens coloridas
+
+::: {.nota}
+Material completo: [Capítulo 5 do livro](https://luizedsilva.github.io/livro-pdi/chapters/cor.html)
+:::
+
+## Por que cor?
+
+- A maior parte da informação visual que percebemos envolve **cor**.
+- Em PDI, a cor amplia a capacidade de **análise**, **interpretação** e **representação** de cenas.
+- Aproxima os sistemas computacionais da **percepção humana**.
+
+# Percepção da cor {background-color="#34244e"}
+
+## Um fenômeno fisiopsicológico
+
+- A luz refletida pelos objetos chega à **retina**; os **fotorreceptores** a convertem em sinais elétricos.
+- O **cérebro** interpreta esses sinais e produz a **sensação de cor**.
+
+. . .
+
+- **Físico**: detecção da luz.
+- **Psicológico**: interpretação cognitiva, ainda não totalmente compreendida.
+
+## O prisma de Newton (1666)
+
+![](imgs/cap5/prisma.png){width="60%" fig-align="center"}
+
+- A luz branca é uma **combinação** de componentes.
+- Cada componente tem um **comprimento de onda** e é desviado de modo diferente pelo prisma.
+
+## O espectro visível
+
+| Cor | Comprimento de onda (nm) |
+|-----|:------------------------:|
+| Violeta | 380 – 450 |
+| Azul | 450 – 495 |
+| Verde | 495 – 570 |
+| Amarelo | 570 – 590 |
+| Laranja | 590 – 620 |
+| Vermelho | 620 – 750 |
+
+::: {.nota}
+As regiões **não têm limites abruptos**: as cores variam de forma contínua, com inúmeras tonalidades intermediárias.
+:::
+
+## Atributos perceptuais
+
+- **Matiz** (*hue*): a tonalidade dominante (vermelho, azul, verde...); ligada ao **comprimento de onda predominante**.
+- **Saturação**: a **pureza** da cor; pouca saturação → cores esmaecidas, próximas do cinza.
+- **Brilho** (intensidade, luminosidade): a **quantidade de luz**; quão clara ou escura é a cor.
+
+. . .
+
+Esses três atributos são a base de vários **modelos de cor**.
+
+# Modelos de cor {background-color="#34244e"}
+
+## O que é um modelo de cor
+
+- Uma **representação matemática** para armazenar, processar e reproduzir cores.
+- Cada modelo atende a um objetivo:
+
+. . .
+
+| Tipo | Como forma a cor | Modelos |
+|------|------------------|---------|
+| **Aditivo** | soma de **luz emitida** | RGB |
+| **Subtrativo** | **absorção** de luz por pigmentos | CMY, CMYK |
+| **Perceptual** | separa **cor** de **brilho** | HSV, HSI |
+
+## Modelo RGB
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap5/rgb.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Combinação **aditiva** de **vermelho**, **verde** e **azul**.
+- Cada cor é um **triplo** $(R, G, B)$: um ponto no **cubo**.
+- $(0,0,0)$ = **preto**; $(1,1,1)$ = **branco**.
+- Primárias nos eixos: vermelho $(1,0,0)$, verde $(0,1,0)$, azul $(0,0,1)$.
+:::
+::::
+
+## O cubo RGB
+
+- **Secundárias**: ciano $(0,1,1)$, magenta $(1,0,1)$, amarelo $(1,1,0)$.
+- A **diagonal** do preto ao branco contém os **tons de cinza** ($R = G = B$).
+
+. . .
+
+- Usado em **dispositivos emissores de luz**: monitores, televisores, projetores, câmeras.
+- Um dos modelos mais importantes em computação gráfica e PDI.
+
+## Modelos CMY e CMYK
+
+- **Subtrativo**: parte do **branco** (papel) e cada tinta **absorve** uma componente.
+  - **ciano** absorve o vermelho; **magenta**, o verde; **amarelo**, o azul.
+- Conversão (valores normalizados):
+
+$$
+C = 1 - R, \quad M = 1 - G, \quad Y = 1 - B
+$$
+
+. . .
+
+- Ciano + magenta = **azul**; ciano + amarelo = **verde**; magenta + amarelo = **vermelho**.
+- $(1,1,1)$ deveria ser preto, mas os pigmentos dão um **cinza escuro**: o **CMYK** acrescenta a tinta **preta** (K).
+
+::: {.nota}
+O K melhora o **contraste**, dá pretos mais intensos e economiza tinta colorida.
+:::
+
+## Modelo HSV
+
+- **H** (*hue*): a matiz, um **ângulo** de $0°$ a $360°$: vermelho $0°$, verde $120°$, azul $240°$.
+- **S** (*saturation*): a **distância ao eixo**; $S = 0$ é cinza, $S = 1$ é a cor mais pura.
+- **V** (*value*): o **brilho**, de $0$ (preto) a $1$.
+
+. . .
+
+- Geometria: um **hexcone** (cone hexagonal), como **discos** empilhados, um para cada brilho.
+- O topo é a cor **mais intensa** de cada matiz, não necessariamente o branco.
+
+## O cone HSV
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/hsvcone/" height="480"}
+:::
+
+::: {.nota}
+Arraste o cone com o mouse para vê-lo em 3D.
+:::
+
+## Conversão RGB → HSV
+
+Com $R, G, B \in [0,1]$, $MAX$ e $MIN$ o maior e o menor deles:
+
+$$
+H = \left\{
+\begin{array}{cl}
+0 & \text{se } MAX = MIN \\
+60 \times \frac{G-B}{MAX-MIN} + 0 & \text{se } MAX = R \text{ e } G \geq B \\
+60 \times \frac{G-B}{MAX-MIN} + 360 & \text{se } MAX = R \text{ e } G < B \\
+60 \times \frac{B-R}{MAX-MIN} + 120 & \text{se } MAX = G \\
+60 \times \frac{R-G}{MAX-MIN} + 240 & \text{se } MAX = B
+\end{array}
+\right.
+$$
+
+$$
+S = \left\{
+\begin{array}{cl}
+0 & \text{se } MAX = 0 \\
+\frac{MAX - MIN}{MAX} & \text{caso contrário}
+\end{array}
+\right.
+\qquad\qquad
+V = MAX
+$$
+
+## Círculo de cores HSV
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/hsvcirculo/" height="420"}
+:::
+
+::: {.nota}
+Clique no círculo para escolher a matiz; o triângulo liga a matiz, o branco e o preto e mostra as variações de saturação e intensidade.
+:::
+
+## Modelo HSI
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap5/hsi.png){width="100%"}
+:::
+::: {.column width="45%"}
+- **I**: a intensidade, no eixo do **preto** $(0,0,0)$ ao **branco** $(1,1,1)$, onde $R = G = B$.
+- **S**: a **distância** da cor ao eixo de intensidade.
+- **H**: o **ângulo** no plano perpendicular ao eixo.
+
+::: {.nota}
+Separar cor de brilho permite manipular **iluminação** e **cor** de forma independente.
+:::
+:::
+::::
+
+## Conversão RGB → HSI
+
+$$
+H = \left\{ \begin{array}{ll}
+\theta & \text{se } B \leq G \\
+360 - \theta & \text{se } B > G
+\end{array} \right.
+\qquad
+\theta = \cos^{-1}\left\{\frac{\frac{1}{2}[(R-G) + (R-B)]}{\sqrt{(R-G)^2 + (R-B)(G-B)}}\right\}
+$$
+
+$$
+S = 1 - \frac{3}{(R + G + B)}[\min (R,G,B)]
+\qquad\qquad
+I = \frac{1}{3}(R + G + B)
+$$
+
+::: {.nota}
+Componentes $R$, $G$ e $B$ normalizadas em $[0,1]$.
+:::
+
+## Conversões na prática
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/cores/" height="400"}
+:::
+
+::: {.nota}
+Escolha uma cor RGB e veja os valores correspondentes em HSI e em HSV.
+:::
+
+# Imagens coloridas {background-color="#34244e"}
+
+## Representação
+
+- Uma imagem colorida é um **conjunto de imagens monocromáticas correlacionadas**: uma por canal ou componente.
+- Técnicas de **tons de cinza** podem ser aplicadas a **cada canal** ou a uma **componente** do modelo.
+
+. . .
+
+- Ex.: no HSV, processar só o **V** altera o brilho **sem distorcer** a matiz.
+
+## Aplicações
+
+- **Segmentação** baseada em cor
+- **Reconhecimento** de objetos
+- Análise de **cenas naturais**
+- Visão computacional em **robótica**
+- Imagens **médicas** e **industriais**
+
+. . .
+
+A escolha do **modelo de cor** é determinante para o sucesso da aplicação.
+
+## Exercícios
+
+1. Explique o que representam os canais **R, G e B**. O que acontece quando $R = G = B$? E com apenas um canal ativo?
+2. Compare os espaços **RGB** e **HSV/HSI**, indicando uma aplicação típica de cada um.
+3. Por que converter uma imagem RGB para **HSV/HSI**? Em qual componente se costuma aplicar a **segmentação**?
+4. Como converter uma imagem colorida para **tons de cinza**? Por que usar **pesos diferentes** para R, G e B?
+5. Implemente: separar os canais R, G e B em três imagens, e converter RGB para **HSV/HSI** mostrando cada componente.
+6. Desenvolva um algoritmo que detecte objetos de uma **cor específica** e gere uma imagem **binária**.
+
+## Atividade: equalização em HSV
+
+- Equalizar o histograma **direto no RGB** pode **distorcer as cores**.
+- Alternativa: equalizar **só o V** (intensidade) no espaço HSV.
+
+. . .
+
+1. Ler uma imagem **PPM** e convertê-la de **RGB para HSV**.
+2. Separar **H, S e V** e **equalizar o histograma** apenas de V.
+3. Recombinar H, S e V, voltar para **RGB** e gravar em PPM.
+
+::: {.nota}
+Saídas: imagem original, V antes e depois da equalização, imagem final. Execução: `./equaliza_hsv imagem.ppm`
+:::
+
+## Atividade: esteganografia
+
+- **Esteganografia**: esconder uma informação sem que se perceba que ela **existe** (a criptografia impede que seja **lida**).
+- Mudar o **bit menos significativo** de uma banda do pixel é **imperceptível** ao olho.
+
+![](imgs/cap5/rgb1.png){width="60%" fig-align="center"}
+
+![](imgs/cap5/rgb2.png){width="60%" fig-align="center"}
+
+- Bit **0**: `r & 0xFE` (AND); bit **1**: `g | 0x01` (OR), nas bandas R, G, B em sequência.
+
+## Esteganografia: o formato
+
+- No arquivo oculto ficam, em sequência:
+  - o **nome** do arquivo (códigos ASCII, terminado em zero);
+  - o **tamanho** do arquivo (4 bytes);
+  - os **bytes** do arquivo.
+- Cabe na imagem se $8 \times (TN + TA + NB) \leq nlinhas \times ncolunas$.
+
+. . .
+
+Tarefa: desenvolver o **decodificador** (e o codificador):
+
+```bash
+./estego -e <entrada.ppm> <saida.ppm> <arquivo.ext>
+./estego -d <imagem.ppm>
+```

@@ -1,0 +1,300 @@
+---
+title: "Introdução ao processamento digital de imagens"
+subtitle: "Processamento Digital de Imagens · Aula 1"
+---
+
+## Objetivos da aula
+
+- Definir **imagem digital** e **pixel**
+- Distinguir **processamento**, **análise** de imagens e **visão computacional**
+- Conhecer a **origem** e a **evolução** da área
+- Ver as imagens além da luz visível, no **espectro eletromagnético**
+- Conhecer os **passos fundamentais** de um sistema de PDI
+
+::: {.nota}
+Material completo: [Capítulo 1 do livro](https://luizedsilva.github.io/livro-pdi/chapters/intro.html)
+:::
+
+## Processamento digital de imagens
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs-cap/captura.png){width="100%"}
+:::
+::: {.column width="50%"}
+Técnicas computacionais para:
+
+- **aquisição** e **representação**,
+- **transformação** e
+- **interpretação** de imagens digitais.
+
+. . .
+
+Área **multidisciplinar**: da simples **melhoria visual** ao **reconhecimento automático** e apoio à **tomada de decisão**.
+:::
+::::
+
+# O que é uma imagem digital {background-color="#34244e"}
+
+## A imagem como função
+
+Uma imagem é uma **função bidimensional**
+
+$$
+f(x, y)
+$$
+
+- $(x, y)$: **coordenadas espaciais** no plano;
+- $f(x, y)$: **intensidade luminosa** ou **nível de cinza** naquele ponto.
+
+. . .
+
+Se as coordenadas e as intensidades são **discretas e finitas**, temos uma **imagem digital**.
+
+## Pixels
+
+- A imagem digital é uma **grade** finita de elementos: os **pixels** (*picture elements*).
+- Cada pixel tem uma **posição** $(x, y)$ e um **valor** de intensidade.
+
+. . .
+
+O **Processamento Digital de Imagens** aplica técnicas computacionais sobre essas imagens para:
+
+- **melhorar** a qualidade;
+- **extrair** informações;
+- permitir a **interpretação automática**.
+
+## Processamento, análise e visão
+
+| Área | Foco | Saída |
+|------|------|-------|
+| **Processamento de imagens** | transformar a imagem (ruído, contraste) | outra **imagem** |
+| **Análise de imagens** | extrair atributos dos objetos | **atributos** e descrições |
+| **Visão computacional** | atribuir **significado** à imagem | interpretação |
+
+::: {.nota}
+A visão computacional busca simular aspectos da **percepção visual humana**.
+:::
+
+## Três níveis de processamento
+
+- **Nível baixo**: operações básicas, como **filtragem de ruído** e **realce de contraste**.
+
+. . .
+
+- **Nível médio**: **segmentação** e **descrição** de objetos.
+
+. . .
+
+- **Nível alto**: **interpretação** e **reconhecimento**, ou seja, "dar sentido" aos objetos detectados.
+
+# Origem e evolução {background-color="#34244e"}
+
+## Uma breve linha do tempo
+
+| Época | Marco |
+|-------|-------|
+| **1902–1907** | Arthur Korn transmite fotografias por **telégrafo** |
+| **1921–1922** | Imagens entre Londres e Nova York por **cabo submarino** (sistema **Bartlane**) |
+| **1929** | Bartlane com **15 ou 16 tons** de cinza |
+| **Anos 1960** | **Corrida espacial**: computadores melhoram imagens de sondas |
+| **Anos 1970** | **Medicina**: tomografia computadorizada |
+
+## Korn, cerca de 1902
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap1/origem1.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Fotografia transmitida por **telégrafo** (belinógrafo).
+- Imagem **analógica**, baseada em **células de selênio**.
+- Mostra que uma imagem pode ser **decomposta** e **reconstruída** por sinais elétricos.
+
+::: {.nota}
+Ponto de partida para o estudo da **fidelidade** na transmissão de dados.
+:::
+:::
+::::
+
+## Lord Kelvin, 1922
+
+:::: {.columns}
+::: {.column width="35%"}
+![](imgs/cap1/origem2.png){width="85%"}
+:::
+::: {.column width="65%"}
+- Transmitida pelo **cabo transatlântico** com **fita perfurada** (sistema **Bartlane**).
+- Código Morse de **5 unidades**.
+- A foto foi decomposta em **5 tons de cinza**, cada um uma combinação de furos.
+
+. . .
+
+É o início da **digitalização** de imagens.
+:::
+::::
+
+## Foch e Pershing, cerca de 1929
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap1/origem3.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Evolução do sistema **Bartlane**.
+- De **5** para **15 ou 16 tons** de cinza.
+- Muito mais próxima de uma **fotografia convencional**.
+
+::: {.nota}
+Mais níveis de cinza → mais **fidelidade**: a mesma ideia da **quantização** (Aula 2).
+:::
+:::
+::::
+
+## A Lua pela Ranger 7, 1964
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap1/origem4.png){width="90%"}
+:::
+::: {.column width="50%"}
+- Primeiras fotos da Lua em alta proximidade, pela sonda **Ranger 7** da NASA.
+- Câmeras de varredura (**vidicon**), transmissão por **rádio** como sinal analógico.
+- A NASA converteu os sinais em **dados digitais** para "limpar" e **realçar** as crateras.
+
+. . .
+
+O nascimento do **PDI moderno**.
+:::
+::::
+
+# Imagens e o espectro eletromagnético {background-color="#34244e"}
+
+## O espectro eletromagnético
+
+![](imgs/cap1/espectro.png){width="85%" fig-align="center"}
+
+As imagens de PDI **não se limitam à luz visível**.
+
+## Imagens em várias faixas
+
+| Faixa | Aplicações |
+|-------|-----------|
+| **Raios gama e raios X** | aplicações médicas e industriais |
+| **Ultravioleta** | análise de materiais e superfícies |
+| **Visível** | fotografia, vigilância, inspeção |
+| **Infravermelho** | sensoriamento térmico, satélites |
+| **Micro-ondas e rádio** | radar, ressonância magnética |
+
+. . .
+
+Também há imagens **sísmicas** e de **microscopia eletrônica**: a diversidade amplia muito as aplicações.
+
+# Passos fundamentais do PDI {background-color="#34244e"}
+
+## Etapas de um sistema de PDI
+
+1. **Aquisição** da imagem por sensores;
+2. **Pré-processamento**: realce e restauração;
+3. **Segmentação**: separar os objetos de interesse;
+4. **Representação e descrição**: atributos;
+5. **Reconhecimento e interpretação**, apoiados por uma **base de conhecimento**.
+
+. . .
+
+Componentes: **sensores**, **hardware** especializado, **software**, **armazenamento** e **visualização**.
+
+## Visão geral
+
+![](imgs/cap1/passos.png){width="80%" fig-align="center"}
+
+::: {.nota}
+Em vermelho, a **saída** de cada etapa: uma **imagem** ou **atributos**.
+:::
+
+## Etapas que produzem imagens
+
+- **Aquisição**: entrada é o **problema** (mundo real); saída é a **imagem digital**.
+- **Filtragem e melhoramento**: reduz ruído, ajusta contraste, destaca bordas; abordagem **heurística**.
+- **Restauração**: recupera a imagem original a partir de **modelos** de ruído, desfoque ou distorção.
+
+. . .
+
+- **Imagens coloridas**: representação em **espaços de cor** (RGB, HSV, …).
+- **Compressão**: codifica a imagem de forma mais **eficiente**, **sem perdas** ou **com perdas**.
+
+## Etapas que produzem atributos
+
+- **Segmentação**: transição; entra uma **imagem**, saem **regiões**, objetos ou máscaras.
+- **Representação e descrição**: **vetores de características**, contornos, descritores de forma e textura.
+- **Interpretação**: **rótulos**, classes ou decisões; próxima da **inteligência artificial**.
+
+. . .
+
+- **Morfologia matemática**: entrada e saída podem ser **imagens ou atributos**; operações de conjuntos como **dilatação** e **erosão**.
+
+## O papel do conhecimento
+
+- Todas as etapas são integradas por uma base de **conhecimento**.
+- Ela orienta a escolha de **métodos**, **parâmetros** e **estratégias**.
+
+. . .
+
+Esse conhecimento pode vir de:
+
+- **modelos matemáticos**;
+- **regras heurísticas**;
+- **aprendizado** a partir de dados.
+
+## O que vem pela frente
+
+:::: {.columns}
+::: {.column width="25%"}
+![](imgs-cap/amostra.png){width="100%"}
+**Amostragem**
+:::
+::: {.column width="25%"}
+![](imgs-cap/melhoramento.png){width="100%"}
+**Melhoramento**
+:::
+::: {.column width="25%"}
+![](imgs-cap/cores.png){width="100%"}
+**Cores**
+:::
+::: {.column width="25%"}
+![](imgs-cap/fourier.png){width="100%"}
+**Fourier**
+:::
+::::
+
+:::: {.columns}
+::: {.column width="25%"}
+![](imgs-cap/compressao.png){width="100%"}
+**Compressão**
+:::
+::: {.column width="25%"}
+![](imgs-cap/segmenta.png){width="100%"}
+**Segmentação**
+:::
+::: {.column width="25%"}
+![](imgs-cap/morfologia.png){width="100%"}
+**Morfologia**
+:::
+::: {.column width="25%"}
+![](imgs-cap/interpretacao.png){width="100%"}
+**Interpretação**
+:::
+::::
+
+## Para refletir
+
+1. O que é uma **imagem digital**? O que é um **pixel**?
+2. Qual a diferença entre **processamento**, **análise** de imagens e **visão computacional**?
+3. Dê um exemplo de operação de **nível baixo**, **médio** e **alto**.
+4. Por que a imagem de **Lord Kelvin** (1922) marca o início da **digitalização** de imagens?
+5. Cite aplicações de imagens obtidas **fora da luz visível**.
+6. Quais etapas do PDI produzem **imagens** e quais produzem **atributos**?
+
+::: {.nota}
+O capítulo 1 não tem lista de exercícios: estas questões revisam o conteúdo da aula.
+:::

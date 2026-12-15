@@ -1,0 +1,392 @@
+---
+title: "Representação e descrição"
+subtitle: "Processamento Digital de Imagens · Aula 10"
+---
+
+## Objetivos da aula
+
+- Distinguir **representação** (como organizar a região) de **descrição** (que medidas extrair)
+- Representar contornos por **código de cadeia**, **aproximação poligonal** e **assinatura**
+- Conhecer **descritores de região** (geométricos, estatísticos e momentos)
+- Descrever **textura** com as matrizes de **coocorrência** e de **diferença**
+
+::: {.nota}
+Material completo: [Capítulo 9 do livro](https://luizedsilva.github.io/livro-pdi/chapters/representacao.html)
+:::
+
+## Depois da segmentação
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs-cap/representa.png){width="100%"}
+:::
+::: {.column width="50%"}
+As regiões segmentadas precisam ser **organizadas** e **medidas** para o reconhecimento e a classificação.
+
+- **Representação**: estrutura que organiza os dados da região.
+- **Descrição**: medidas quantitativas, os **descritores**, que tornam as regiões **comparáveis**.
+:::
+::::
+
+## Duas formas de representar
+
+| Representação | Considera | Útil para |
+|---------------|-----------|-----------|
+| **Externa** (fronteira) | o **contorno** | **forma** e **geometria**: silhuetas, objetos |
+| **Interna** (região) | os **pixels** da região | **cor**, **textura**, **intensidade** |
+
+. . .
+
+Bons descritores são **robustos** a:
+
+- mudanças de **escala** (tamanho);
+- **rotação**;
+- **translação** (posição).
+
+::: {.nota}
+O mesmo objeto deve ser reconhecido em diferentes condições.
+:::
+
+# Código de cadeia {background-color="#34244e"}
+
+## Representação direcional
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap9/codigocadeia.png){width="100%"}
+:::
+::: {.column width="45%"}
+O contorno vira uma **sequência de direções**: de 2D para **1D**.
+
+- **4-direcional**: só vizinhos horizontais e verticais.
+- **8-direcional**: inclui as **diagonais**; cada passo é um número de **0 a 7**.
+:::
+::::
+
+## Exemplo de código de cadeia
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap9/dois.png){width="100%"}
+:::
+::: {.column width="50%"}
+Percorrendo a borda a partir do pixel inicial (seta):
+
+```text
+000077665555556600000006444
+444442221111112234445652211
+```
+
+Cada dígito é a **direção do próximo passo** ao longo do contorno.
+:::
+::::
+
+## Dependência do ponto inicial
+
+- Pontos de partida diferentes geram **sequências diferentes** para a mesma forma.
+- **Normalização**: entre todas as rotações da sequência, escolhe-se a de **menor valor inteiro**.
+
+. . .
+
+```text
+original:    000077665555556600000006444444442221111112234445652211
+normalizada: 000000064444444422211111122344456522110000776655555566
+```
+
+::: {.nota}
+A forma normalizada é **invariante ao ponto inicial**.
+:::
+
+## Rastreamento de contorno
+
+1. Ponto inicial $b_0$: o primeiro pixel do objeto na varredura; $c_0$ é seu vizinho a **oeste**.
+2. Examina os **8 vizinhos** de $b$ no sentido **horário**, a partir de $c$: o primeiro do objeto é o **próximo** ponto.
+3. Repete até voltar a $b_0$ com o próximo ponto igual a $b_1$.
+
+```c
+while (b != b0 || prox != b1) {
+    for (k = 0; k < 8; k++) {
+        nk = vizinho8(b, c, k);       // vizinhos no sentido horário a partir de c
+        if (I[nk.y][nk.x] == 1) { prox = nk; ant = vizinhoAnterior(b, nk); break; }
+    }
+    b = prox; c = ant;
+    adicionar b à lista C;
+}
+```
+
+## Simulação do rastreamento
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/cadeia/" height="480"}
+:::
+
+::: {.nota}
+A cada passo: os pixels visitados, a direção $k$ e o código de cadeia.
+:::
+
+# Aproximação poligonal {background-color="#34244e"}
+
+## Conceito
+
+Substituir um contorno com muitos pontos por um **polígono** com poucos **vértices dominantes**.
+
+Equilíbrio entre dois objetivos:
+
+- **Redução de complexidade**: menos pontos;
+- **Fidelidade geométrica**: forma próxima da original.
+
+## Algoritmo de Douglas-Peucker
+
+Procedimento **recursivo**:
+
+1. Liga o **primeiro** e o **último** ponto do contorno com um segmento de reta;
+2. Encontra o ponto intermediário **mais distante** dessa reta;
+3. Se a distância for **maior que** $\varepsilon$, mantém o ponto e repete para os **dois subsegmentos**;
+4. Senão, **descarta** todos os pontos intermediários.
+
+. . .
+
+::: {.nota}
+O limiar $\varepsilon$ controla diretamente o **erro máximo** permitido.
+:::
+
+## Douglas-Peucker na prática
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/poligono/" height="480"}
+:::
+
+## Qualidade e escolha de $\varepsilon$
+
+- **Erro de aproximação**: distância máxima ou média ao contorno original.
+- **Número de vértices**: menos vértices, mais compacto, mas pode perder detalhes.
+- **Características geométricas**: cantos, concavidades e convexidades devem ser preservados.
+
+. . .
+
+| $\varepsilon$ | Vértices | Resultado |
+|:-------------:|:--------:|-----------|
+| pequeno | muitos | mais **fiel**, mais complexo |
+| grande | poucos | mais **compacto**, menos preciso |
+
+::: {.nota}
+Ruído no contorno atrapalha: costuma-se **suavizar** antes (filtros ou morfologia).
+:::
+
+## Aplicações da aproximação poligonal
+
+- **Compressão de formas**: menos dados armazenados;
+- **Reconhecimento de padrões**: comparação entre objetos;
+- **Extração de características**: vértices, ângulos e segmentos;
+- **Modelagem geométrica**: objetos em sistemas gráficos.
+
+# Assinatura e esqueleto {background-color="#34244e"}
+
+## Assinatura da forma
+
+A forma vira uma **função 1D** do ângulo: a distância $r(\theta)$ do **centroide** ao contorno.
+
+- Pontos **distantes** do centro → $r(\theta)$ **grande**; próximos → **pequeno**.
+- **Periodicidade** da função ↔ **simetria** da forma.
+- **Picos e vales** ↔ vértices, concavidades e convexidades.
+
+. . .
+
+- Pode ser **normalizada** para invariância a translação, escala e rotação.
+- Comparação simples: **distância euclidiana** ou **correlação** entre assinaturas.
+
+::: {.nota}
+Depende de um contorno bem extraído: ruído e falhas na segmentação distorcem a assinatura.
+:::
+
+## Assinatura na prática
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/assinatura/" height="460"}
+:::
+
+::: {.nota}
+O contorno vem do filtro de Sobel e de uma limiarização ajustável; o gráfico mostra a assinatura.
+:::
+
+## Esqueletização
+
+- Reduz a região a uma estrutura **central, fina e conectada**: o **esqueleto**.
+- Pontos **equidistantes** das bordas: um **eixo medial**.
+- Preserva **topologia**, **conectividade** e **ramificações** com muito menos dados.
+
+. . .
+
+Implementação prática: o **afinamento morfológico** (*thinning*)
+
+- remove pixels da borda **iterativamente**, sob certas condições,
+- até sobrarem linhas de **espessura unitária**, sem quebrar a conectividade.
+
+# Descritores de região {background-color="#34244e"}
+
+## Propriedades geométricas e estatísticas
+
+Descrevem o **interior** da região, não só o contorno.
+
+- **Geométricas**: **área** (nº de pixels), **perímetro**, **compacidade** (relaciona área e perímetro), **excentricidade** (alongamento), **orientação**.
+- **Estatísticas de intensidade**: **média**, **variância**, **histogramas** de cinza ou de cor.
+
+. . .
+
+::: {.nota}
+Duas regiões com formas parecidas podem ser distinguidas pela **distribuição de intensidades**.
+:::
+
+## Momentos de região
+
+Descrevem a **distribuição espacial** dos pixels. O momento de ordem $(p,q)$:
+
+$$
+m_{pq} = \sum_x \sum_y x^p y^q f(x,y)
+$$
+
+- **Momentos invariantes** (de **Hu**): invariantes a translação, rotação e escala.
+
+. . .
+
+| Descritores de região | |
+|---|---|
+| **Vantagem** | robustos a **ruído** e pequenas irregularidades da borda |
+| **Limitação** | podem perder **detalhes finos** da forma externa |
+
+# Descritores de textura {background-color="#34244e"}
+
+## O que é textura
+
+**Organização espacial** dos pixels: repetição, rugosidade, suavidade, regularidade.
+
+- **Estatísticos**: distribuição e relação entre intensidades (ex.: **matriz de coocorrência**).
+- **Estruturais**: repetição de primitivas, os **texels** (tecidos, superfícies artificiais).
+- **Baseados em filtros**: **Gabor** e **wavelets**, em várias escalas e orientações.
+- **LBP** (*Local Binary Pattern*): codifica pixel e vizinhos em binário; robusto à iluminação.
+
+::: {.nota}
+Aplicações: classificação de materiais, tecidos saudáveis × patológicos, madeira, metal, vegetação.
+:::
+
+## Matriz de coocorrência (GLCM)
+
+![](imgs/cap9/coocorrencia.png){width="55%" fig-align="center"}
+
+- Define-se um **deslocamento** (ex.: um pixel à direita).
+- $P(i,j)$ conta quantas vezes um pixel de nível $i$ tem um vizinho de nível $j$.
+
+## Medidas da coocorrência
+
+A partir da GLCM, extrai-se um **vetor de características**:
+
+| Medida | Indica |
+|--------|--------|
+| **Contraste** | variação local de intensidade |
+| **Homogeneidade** | proximidade dos valores à **diagonal** |
+| **Energia** | **uniformidade** |
+| **Entropia** | grau de **desordem** |
+
+::: {.nota}
+A **direção** e a **distância** do deslocamento definem que padrão a matriz captura.
+:::
+
+## Matriz de diferença (GLDM)
+
+![](imgs/cap9/diferenca.png){width="55%" fig-align="center"}
+
+- Para cada par de vizinhos, conta a **diferença absoluta** $d = |i - j|$ em $D(d)$: um **histograma**.
+- Texturas **suaves**: diferenças pequenas; **rugosas**: diferenças grandes.
+
+## Coocorrência × diferença
+
+| | **GLCM** | **GLDM** |
+|---|---|---|
+| Registra | pares $(i, j)$ | diferenças $\lvert i - j \rvert$ |
+| Forma | matriz **2D** | vetor **1D** |
+| Detalhe | **mais rico** | mais **compacto** |
+| Custo | maior | menor |
+
+::: {.nota}
+São usadas de forma **complementar** em segmentação, classificação de texturas e imagens médicas e industriais.
+:::
+
+## Construindo as matrizes
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/matriz/" height="400"}
+:::
+
+::: {.nota}
+Imagem original, versão **quantizada** e as duas matrizes, com deslocamento horizontal de um pixel.
+:::
+
+## Exercícios
+
+1. Qual a diferença entre **representar** e **descrever** uma imagem?
+2. Compare a representação por **contorno** e por **região**: vantagens e aplicações.
+3. Explique o **código de cadeia**, a conectividade 4 e 8 e como **normalizá-lo**.
+4. O que são **momentos** de uma imagem? Para que servem os momentos **invariantes**?
+5. Explique a **aproximação poligonal** e como ela afeta a precisão da representação.
+6. Implemente o cálculo de **área**, **perímetro** e **compacidade** de objetos numa imagem binária.
+
+## Atividade: decodificar um código de cadeia
+
+Reconstruir um contorno a partir de um arquivo texto e gravar uma imagem **PBM (P1)**.
+
+:::: {.columns}
+::: {.column width="40%"}
+```text
+<nl> <nc>
+<linha_inicial> <coluna_inicial>
+<n_pontos>
+<cadeia_hexadecimal>
+```
+
+```text
+// 3 2 1
+// 4 x 0
+// 5 6 7
+```
+:::
+::: {.column width="60%"}
+1. Converte cada dígito **hexadecimal** em 4 bits;
+2. Agrupa os bits em **trincas** (direções de 0 a 7);
+3. A partir do ponto inicial, **percorre** as direções e marca os pontos;
+4. Grava a imagem: **1** no contorno, **0** no resto.
+
+```bash
+./contorno entrada.txt
+```
+:::
+::::
+
+## Atividade: exemplo
+
+:::: {.columns}
+::: {.column width="60%"}
+Entrada: `7 7`, início `2 1`, `13` pontos, cadeia `F700124648`
+
+```text
+F    7    0    0    1    2    4    6    4    8
+1111 0111 0000 0000 0001 0010 0100 0110 0100 1000
+
+111 101 110 000 000 000 010 010 010 001 100 100 100 0
+ 7   5   6   0   0   0   2   2   2   1   4   4   4
+```
+:::
+::: {.column width="40%"}
+```text
+P1
+#contour decoding image
+7 7
+0 0 0 0 0 0 0
+0 0 1 1 1 1 0
+0 1 0 0 1 0 0
+0 0 1 0 1 0 0
+0 1 0 0 1 0 0
+0 1 1 1 1 0 0
+0 0 0 0 0 0 0
+```
+:::
+::::
+
+::: {.nota}
+Os bits que sobram no final são **ignorados**.
+:::

@@ -50,7 +50,8 @@ local function process_div(el)
   -- =========================
   -- HTML
   -- =========================
-  if FORMAT:match("html") then
+  -- "revealjs" (slides das aulas) também é HTML
+  if FORMAT:match("html") or FORMAT:match("revealjs") then
     if url ~= "" then
       local html = string.format(
         '<div class="simulacao-container"><iframe src="%s" width="100%%" height="%s" style="border:none;"></iframe></div>',

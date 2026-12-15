@@ -1,0 +1,496 @@
+---
+title: "Compressão de imagens"
+subtitle: "Processamento Digital de Imagens · Aula 6"
+---
+
+## Objetivos da aula
+
+- Entender por que **comprimir** imagens e vídeos
+- Medir **taxa de compressão** e **redundância**, e conhecer os tipos de redundância
+- Avaliar a **fidelidade** de uma imagem comprimida (RMSE, PSNR)
+- Conhecer **Huffman**, **LZW**, as etapas do **JPEG** e a codificação **Base-64**
+
+::: {.nota}
+Material completo: [Capítulo 6 do livro](https://luizedsilva.github.io/livro-pdi/chapters/compressao.html)
+:::
+
+## Por que comprimir?
+
+Vídeo **SD** ($720 \times 480$), **30 quadros/s**, **3 bytes** por pixel (RGB):
+
+$$
+30 \times (720 \times 480) \times 3 = 31.104.000 \;\text{bytes/s}
+$$
+
+. . .
+
+Um filme de **2 horas**:
+
+$$
+31.104.000 \times 60^2 \times 2 \approx 2,24 \times 10^{11} \text{ bytes} \approx \textbf{224 GB}
+$$
+
+. . .
+
+- Inviável para **streaming**, dispositivos móveis e redes.
+- A compressão explora as **redundâncias** da imagem: a mesma informação visual com **muito menos bits** (JPEG, MPEG, H.264).
+
+# Conceitos básicos {background-color="#34244e"}
+
+## Modelo genérico de compressão
+
+![](imgs/cap6/codifica.png){width="90%" fig-align="center"}
+
+- **Codificação**: transforma a imagem numa representação **mais compacta**.
+- **Decodificação**: reconstrói a imagem, **idêntica** ou **aproximada** à original.
+- Ideia central: símbolos **frequentes** recebem códigos **curtos**.
+
+## Com perda e sem perda
+
+| | **Sem perda** (*lossless*) | **Com perda** (*lossy*) |
+|---|---|---|
+| Reconstrução | **idêntica** à original | pequenas **distorções** |
+| Taxa de compressão | menor | **muito maior** |
+| Métodos | RLE, Huffman, LZW, preditiva | transformada + **quantização** (JPEG) |
+| Aplicações | imagens médicas, científicas, técnicas | multimídia, web, fotografia |
+
+. . .
+
+::: {.nota}
+A escolha depende da aplicação e da **fidelidade** desejada.
+:::
+
+## Taxa de compressão e redundância
+
+- $n_1$: tamanho na representação **original**; $n_2$: tamanho **comprimido**.
+
+$$
+CR = \frac{n_1}{n_2} \qquad\qquad RD = 1 - \frac{1}{CR} = 1 - \frac{n_2}{n_1}
+$$
+
+. . .
+
+Exemplo: se $CR = 4$, então
+
+$$
+RD = 1 - \frac{1}{4} = 0,75
+$$
+
+ou seja, **75% dos dados eram redundantes**.
+
+# Tipos de redundância {background-color="#34244e"}
+
+## Redundância espacial
+
+Pixels **vizinhos** costumam ter valores **iguais ou parecidos** (regiões homogêneas).
+
+. . .
+
+**RLE** (*Run-Length Encoding*): guarda pares (valor, repetições).
+
+```text
+1111111000000001111111111111111111111000000001111111111
+```
+
+```text
+(1, 7), (0, 8), (1, 22), (0, 8), (1, 10)
+```
+
+- Muito eficiente em **imagens binárias**, documentos, máscaras.
+- Com muitas variações, as sequências ficam curtas e o ganho **diminui**.
+
+## Redundância estatística (de codificação)
+
+:::: {.columns}
+::: {.column width="55%"}
+| Pixel | Qtd. | Cód. 1 | Bits | Cód. 2 | Bits |
+|--:|--:|:-:|--:|:-:|--:|
+| 1 | 19 | 000 | 57 | 11 | 38 |
+| 2 | 25 | 001 | 75 | 01 | 50 |
+| 3 | 21 | 010 | 63 | 10 | 42 |
+| 4 | 16 | 011 | 48 | 001 | 48 |
+| 5 | 8 | 100 | 24 | 0001 | 32 |
+| 6 | 6 | 101 | 18 | 00001 | 30 |
+| 7 | 3 | 110 | 9 | 000001 | 18 |
+| 8 | 2 | 111 | 6 | 000000 | 12 |
+:::
+::: {.column width="45%"}
+- **Cód. 1**: tamanho fixo, 3 bits → **300 bits**.
+- **Cód. 2**: códigos **curtos** para os valores **frequentes** → **270 bits**.
+
+$$
+CR = \frac{300}{270} \approx 1,11
+$$
+$$
+RD \approx 0,099
+$$
+
+::: {.nota}
+Cerca de 9,9% dos bits eram redundantes. É a base da codificação de **Huffman**.
+:::
+:::
+::::
+
+## Redundância psicovisual
+
+O olho **não percebe** pequenas diferenças de intensidade: parte da informação pode ser **descartada**.
+
+:::: {.columns}
+::: {.column width="33%"}
+![](imgs/cap6/avenida.png){width="100%"}
+
+256 tons
+:::
+::: {.column width="33%"}
+![](imgs/cap6/avenida16.png){width="100%"}
+
+16 tons
+:::
+::: {.column width="33%"}
+![](imgs/cap6/avenida4.png){width="100%"}
+
+4 tons
+:::
+::::
+
+A estrutura global continua **reconhecível**: é o que exploram os métodos **com perda**.
+
+# Critério de fidelidade {background-color="#34244e"}
+
+## Medindo o erro
+
+$f(x,y)$: imagem **original**; $f'(x,y)$: imagem **reconstruída**; tamanho $M \times N$.
+
+$$
+e_{MQ} = \frac{1}{MN} \sum_{x=0}^{M-1}\sum_{y=0}^{N-1} \left[f'(x,y) - f(x,y)\right]^2
+$$
+
+$$
+e_{RMQ} = \sqrt{e_{MQ}}
+$$
+
+- **MSE** (erro médio quadrático) e **RMSE** (sua raiz).
+- Quanto **menor** o $e_{RMQ}$, **maior** a fidelidade.
+
+## PSNR
+
+$$
+PSNR = 10 \log_{10} \left( \frac{L^2}{e_{MQ}} \right)
+$$
+
+- $L$: maior intensidade possível ($L = 255$ em imagens de 8 bits).
+- Medida em **decibéis** (dB); quanto **maior**, mais parecidas as imagens.
+- Valores entre **30 dB e 50 dB** costumam ser aceitáveis.
+
+. . .
+
+::: {.nota}
+As métricas nem sempre refletem a qualidade **percebida**: a avaliação visual humana continua sendo o critério mais importante.
+:::
+
+## Transformações usadas na compressão
+
+Concentram a **energia** da imagem em **poucos coeficientes**:
+
+- **DCT** (transformada discreta do cosseno): energia nas **baixas frequências**; usada no **JPEG**.
+- **Fourier**: grande importância teórica, mas compacta menos que a DCT em imagens naturais.
+- **Wavelet**: várias **escalas** e resoluções; usada no **JPEG2000**.
+
+# Codificação de Huffman {background-color="#34244e"}
+
+## A ideia
+
+- Método **sem perda**, baseado em **estatística**.
+- Código de **comprimento variável**: símbolos **frequentes** → códigos **curtos**.
+- Constrói uma **árvore binária**: junta, repetidamente, os **dois nós de menor frequência** num novo nó com a **soma** das frequências.
+- Código de cada símbolo: caminho da **raiz** à **folha** (0 = esquerda, 1 = direita).
+
+. . .
+
+::: {.nota}
+Os códigos são **prefixos**: nenhum código é prefixo de outro, então a decodificação é **inequívoca**.
+:::
+
+## Construção da árvore
+
+:::: {.columns}
+::: {.column width="40%"}
+![](imgs/cap6/huffman.png){width="65%"}
+:::
+::: {.column width="60%"}
+```c
+for (int i = 0; i < n-1; i++)
+{
+   p = n + i;
+   p1 = pqMinDel(&root);
+   p2 = pqMinDel(&root);
+   node[p1].father = p;
+   node[p2].father = p;
+   node[p].freq = node[p1].freq
+                + node[p2].freq;
+   node[p].left = p1;
+   node[p].right = p2;
+   pqIns(&root, p);
+}
+```
+
+- $n$ folhas → $n - 1$ nós internos.
+- Fila de **prioridades** ordenada pela frequência.
+:::
+::::
+
+## Árvore de Huffman
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/huffman/" height="480"}
+:::
+
+::: {.nota}
+Frequências 5, 9, 12, 13, 16 e 45 dos símbolos 1 a 6; altere-as e veja a árvore e os códigos.
+:::
+
+# Codificação LZW {background-color="#34244e"}
+
+## Lempel–Ziv–Welch
+
+- Método **sem perda**, usado em **GIF** e **TIFF**.
+- **Não precisa** das probabilidades dos símbolos: constrói um **dicionário** de sequências durante a compressão.
+- Dicionário inicial: só os símbolos do **alfabeto**.
+- Codificador e decodificador montam o **mesmo dicionário**: ele **não é transmitido**.
+- Compressão e descompressão em **uma única passada**.
+
+## Compressão LZW
+
+```c
+LZW_Encode(T) {
+    for each symbol a in alphabet Σ
+        D.insert(a, code(a));
+    next = D.size();
+    string w = "";
+    for each symbol k in T {
+        if (D.contains(w + k))
+            w = w + k;
+        else {
+            output.append(D[w]);
+            D.insert(w + k, next++);
+            w = k;
+        }
+    }
+    if (w != "") output.append(D[w]);
+}
+```
+
+::: {.nota}
+Procura a **maior sequência** já no dicionário, emite o seu código e acrescenta a sequência + o próximo símbolo.
+:::
+
+## Descompressão LZW
+
+```c
+LZW_Decode(C) {
+    for each symbol a in alphabet Σ
+        D.insert(code(a), a);
+    next = D.size();
+    string w = D[first(C)];
+    string output = w;
+    for each code k in remaining(C) {
+        if (D.contains(k)) entry = D[k];
+        else               entry = w + first(w);
+        output = output + entry;
+        D.insert(next++, w + first(entry));
+        w = entry;
+    }
+}
+```
+
+## LZW passo a passo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/lzw/" height="500"}
+:::
+
+# O padrão JPEG {background-color="#34244e"}
+
+## Etapas da codificação JPEG
+
+![](imgs/cap6/etapas.png){width="72%" fig-align="center"}
+
+::: {.nota}
+Compressão **com perda**, baseada na **DCT** em blocos, com altas taxas e pouca degradação visual.
+:::
+
+## Conversão RGB → YCbCr
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap6/luminancia.png){width="100%"}
+:::
+::: {.column width="50%"}
+$$
+\begin{aligned}
+Y &= 0.299R + 0.587G + 0.114B \\
+Cb &= -0.1687R - 0.3313G + 0.5B + 128 \\
+Cr &= 0.5R - 0.4187G - 0.0813B + 128
+\end{aligned}
+$$
+
+- **Y**: luminância (brilho, detalhes).
+- **Cb**, **Cr**: crominância (cor).
+:::
+::::
+
+. . .
+
+- O olho é **mais sensível ao brilho** que à cor.
+- **Subamostragem de crominância**: Cb e Cr com **menor resolução** espacial.
+
+## Blocos 8 × 8 e DCT
+
+- A imagem é dividida em blocos de $8 \times 8$, processados **independentemente**.
+- Cada bloco vai do domínio **espacial** para o da **frequência**:
+
+$$
+F(u,v)=\frac{1}{4}C(u)C(v)\sum_{x=0}^{7}\sum_{y=0}^{7} f(x,y)\cos\frac{(2x+1)u\pi}{16}\cos\frac{(2y+1)v\pi}{16}
+$$
+
+$$
+C(k)= \begin{cases} \frac{1}{\sqrt{2}}, & k=0 \\ 1, & k>0 \end{cases}
+$$
+
+- $F(0,0)$: coeficiente **DC** (valor médio do bloco); os demais são **AC**.
+- A energia se concentra nas **baixas frequências**.
+
+## Quantização
+
+A **principal fonte de perda** do JPEG:
+
+$$
+F_Q(u,v)=\operatorname{round}\left(\frac{F(u,v)}{k\cdot Q(u,v)}\right)
+$$
+
+- $Q(u,v)$: **matriz de quantização**, com valores que **crescem** para as altas frequências.
+- $k$: fator de compressão; maior $k$ → **mais compressão** e **menos qualidade**.
+- Muitos coeficientes de alta frequência viram **zero**.
+
+. . .
+
+Uma família paramétrica de matrizes:
+
+$$
+Q(i,j)=1+\left[(i+j)\cdot \text{fator}\right]
+$$
+
+## Zig-zag e RLE
+
+- **Zig-zag**: percorre o bloco em diagonais, das **baixas** para as **altas** frequências → vetor de **64** valores com os **zeros no final**.
+- O **DC** é codificado pela **diferença** em relação ao DC do bloco anterior.
+- **RLE** nos AC: pares $(r, v)$ = (zeros antes, valor não nulo).
+
+. . .
+
+$$
+[15, 0, 0, -3, 0, 0, 0, 2] \;\longrightarrow\; (0, 15), (2, -3), (3, 2)
+$$
+
+- **EOB** $(0,0)$: só zeros até o fim do bloco.
+- **ZRL** $(0,15)$: sequência de 16 zeros.
+
+## Codificação de Huffman no JPEG
+
+- **DC**: a **categoria** da diferença (nº de bits da magnitude) é codificada com uma tabela de Huffman; depois vêm os **bits da magnitude**.
+- **AC**: o par $(r, s)$, com $s$ = categoria do coeficiente, é codificado com outra tabela; depois os **bits da magnitude**.
+- O padrão traz **tabelas padrão** (luminância e crominância), mas aceita tabelas **personalizadas**.
+
+## JPEG passo a passo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/jpeg/" height="440"}
+:::
+
+::: {.nota}
+Use o botão **Passo**: deslocamento, DCT, quantização, zig-zag, RLE e Huffman (com $DC_{i-1} = -17$).
+:::
+
+## PNG e WebP
+
+- **PNG**: compressão **sem perda**, por **predição** + codificação por entropia; ideal para texto, gráficos, diagramas e áreas de cor uniforme.
+- **WebP**: pensado para a **web**; com ou sem perda, transparência e animação; arquivos menores e páginas mais rápidas.
+
+# Base-64 {background-color="#34244e"}
+
+## Binário como texto
+
+- Alguns sistemas só transmitem **texto** (SMTP, JSON, XML): bytes arbitrários podem virar **caracteres de controle**.
+- **Base-64**: 64 símbolos imprimíveis, cada um representa **6 bits** ($2^6 = 64$).
+- **3 bytes** (24 bits) → **4 caracteres**: aumento de cerca de **33%**.
+
+. . .
+
+| Valor | Caractere | Valor | Caractere |
+|-------|-----------|-------|-----------|
+| 0–25 | A–Z | 52–61 | 0–9 |
+| 26–51 | a–z | 62 | \+ |
+| 63 | / | preenchimento | = |
+
+## Exemplo: "Man"
+
+| | M | a | n |
+|---|---|---|---|
+| ASCII | 01001101 | 01100001 | 01101110 |
+
+. . .
+
+Os 24 bits em grupos de 6:
+
+| 010011 | 010110 | 000101 | 101110 |
+|:-:|:-:|:-:|:-:|
+| 19 | 22 | 5 | 46 |
+| **T** | **W** | **F** | **u** |
+
+. . .
+
+Imagem embutida num HTML:
+
+```html
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...">
+```
+
+## Base-64 interativo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/base64/" height="480"}
+:::
+
+## Exercícios
+
+1. Diferencie compressão **com perdas** e **sem perdas** e explique por que a compressão é necessária.
+2. Explique a redundância **espacial**, **de codificação** e **psicovisual**, com exemplos.
+3. Uma imagem de 1 MB passa a ter 250 KB após a compressão. Qual a **taxa de compressão** e a **redução percentual**?
+4. Descreva as etapas do **JPEG** e explique por que a **quantização** é a principal fonte de perda.
+5. Implemente a **RLE** para uma imagem em tons de cinza e compare os tamanhos antes e depois.
+6. Implemente **Huffman**: frequências dos níveis de cinza, árvore, códigos e codificação da imagem.
+
+## Atividade: LZW + Base-64
+
+:::: {.columns}
+::: {.column width="55%"}
+- Compactar e descompactar imagens num formato que combina **LZW (12 bits)** e **Base-64**.
+- Arquivo `.l64`: número mágico `lzw-b64`, dimensões e dados em Base-64.
+- Descompactar: Base-64 → códigos de 12 bits → **LZW** → imagem **PGM (P2)**.
+:::
+::: {.column width="45%"}
+```text
+P2
+4 4
+255
+39 39 126 126 39 39 126 126
+39 39 126 126 39 39 126 126
+```
+
+```text
+lzw-b64
+4 4
+AnAnB+B+EAECEEEDEBB+
+```
+
+::: {.nota}
+`An` = 000000 100111 = 39; `EA` = 000100 000000 = 256.
+:::
+:::
+::::

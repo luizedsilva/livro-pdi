@@ -1,0 +1,344 @@
+---
+title: "Reconhecimento e interpretação de imagens"
+subtitle: "Processamento Digital de Imagens · Aula 11"
+---
+
+## Objetivos da aula
+
+- Entender **padrões**, **classes de padrões** e **vetores de características**
+- Usar **descritores** como *features* e comparar padrões por **correlação**
+- Conhecer as **redes neurais** e as **redes neurais convolucionais** (CNN)
+- Experimentar modelos pré-treinados: **MobileNet** e **HandPose**
+
+::: {.nota}
+Material completo: [Capítulo 10 do livro](https://luizedsilva.github.io/livro-pdi/chapters/interpretacao.html)
+:::
+
+## A etapa final do processamento
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs-cap/interpretacao.png){width="100%"}
+:::
+::: {.column width="50%"}
+- **Reconhecer**: identificar objetos ou classes, comparando características com modelos conhecidos ("**o que é**").
+- **Interpretar**: entender o **contexto** e as relações entre os elementos ("**o que está acontecendo**").
+
+::: {.nota}
+Aplicações: diagnóstico médico, vigilância, veículos autônomos, reconhecimento facial, inspeção industrial.
+:::
+:::
+::::
+
+## Abordagens de reconhecimento
+
+- **Decisão teórica**: descritores **quantitativos** (comprimento, área, perímetro, forma, textura).
+- **Decisão estrutural**: descritores **qualitativos**; relações espaciais ou simbólicas entre os componentes.
+
+. . .
+
+- **Aprendizagem**: o sistema **aprende a partir de exemplos**, ajustando seus modelos com dados rotulados ou padrões encontrados automaticamente.
+
+# Padrões e características {background-color="#34244e"}
+
+## Padrões e classes de padrões
+
+- **Padrão**: um arranjo de **descritores** (características) extraídos da imagem; não é a imagem em si.
+- **Classe de padrões**: família de padrões com propriedades em comum: $w_1, w_2, \dots, w_W$.
+- **Reconhecimento automático**: associar cada padrão à sua **classe**, com mínima intervenção humana.
+
+. . .
+
+| Descrição | Estrutura de dados |
+|-----------|--------------------|
+| quantitativa | **vetores** de características |
+| estrutural | **strings** ou **árvores** |
+
+## Vetores de características
+
+:::: {.columns}
+::: {.column width="35%"}
+$$
+\mathbf{x} =
+\begin{bmatrix}
+x_1 \\
+x_2 \\
+\vdots \\
+x_n
+\end{bmatrix}
+$$
+:::
+::: {.column width="65%"}
+- $x_i$: o *i-ésimo* **descritor** (intensidade média, área, textura, orientação...).
+- $n$: a **dimensão** do vetor.
+- Cada padrão é um **ponto** num espaço de $n$ dimensões.
+
+::: {.nota}
+A classificação passa a explorar relações **geométricas** e **estatísticas** entre os pontos.
+:::
+:::
+::::
+
+## Exemplo: flores íris
+
+Duas características das pétalas: $\mathbf{x} = [x_1, x_2]^T$
+
+- $x_1$: **comprimento** da pétala;
+- $x_2$: **largura** da pétala.
+
+Três classes: $w_1$ = *setosa*, $w_2$ = *virgínica*, $w_3$ = *versicolor*.
+
+. . .
+
+Cada flor é um **ponto no plano**; as classes formam **agrupamentos**, que podem se **sobrepor**.
+
+## Classificando íris
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/petalas/" height="480"}
+:::
+
+::: {.nota}
+Treine o modelo e clique no plano: o rótulo abaixo mostra a classe da flor escolhida.
+:::
+
+## Descritores como *features*
+
+Os descritores da aula anterior viram a **entrada** dos classificadores:
+
+- **forma**: compacidade, excentricidade;
+- **textura**: contraste, homogeneidade, entropia (GLCM);
+- **intensidade**: histogramas de níveis de cinza.
+
+. . .
+
+Boas *features* são:
+
+- **discriminativas**: separam bem as classes;
+- **robustas**: pouco sensíveis a ruído, rotação e escala;
+- **compactas**: sem redundância, com menor dimensionalidade.
+
+## Casamento de padrões e correlação
+
+Mede a **similaridade** entre um padrão desconhecido e padrões conhecidos.
+
+- Padrões **semelhantes** ficam **próximos** no espaço de características.
+- **Coeficiente de correlação**: perto de **1**, alta similaridade; perto de **0**, pouca relação; **negativo**, correlação inversa.
+- **Janela deslizante**: localiza um modelo dentro de uma imagem maior.
+
+. . .
+
+::: {.nota}
+A **correlação normalizada** reduz o efeito da iluminação e do contraste, mas o método continua sensível a **rotação** e **escala**.
+:::
+
+# Redes neurais {background-color="#34244e"}
+
+## Neurônio artificial
+
+![](imgs/cap10/neuronio.png){width="50%" fig-align="center"}
+
+- Combinação **linear ponderada** das entradas + **função de ativação**.
+- Treino: ajusta os **pesos** para minimizar o erro, com **gradiente descendente** e **retropropagação** (*backpropagation*).
+
+## Redes de múltiplas camadas (MLP)
+
+![](imgs/cap10/camadas.png){width="55%" fig-align="center"}
+
+- **Camadas ocultas** entre a entrada e a saída.
+- Modelam relações **não lineares**: fronteiras de decisão **não linearmente separáveis**.
+- Úteis quando as características **já foram extraídas**.
+
+# Redes neurais convolucionais {background-color="#34244e"}
+
+## Inspiração no córtex visual
+
+![](imgs/cap10/cortex.png){width="85%" fig-align="center"}
+
+Neurônios do córtex respondem a estímulos em **regiões específicas** do campo visual: as CNNs exploram **informações locais**.
+
+## Por que convolução
+
+- Numa rede *feedforward* comum, uma imagem de $1000 \times 1000$ exigiria cerca de $10^6$ neurônios **só na entrada**.
+
+. . .
+
+As CNNs usam duas ideias:
+
+- **compartilhamento de pesos**;
+- **conectividade local**.
+
+$$
+224 \times 224 \times 3 \;\longrightarrow\; \cdots \;\longrightarrow\; 1 \times 1 \times 1000
+$$
+
+## A operação de convolução
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap10/cnn-camadas.png){width="100%"}
+:::
+::: {.column width="50%"}
+Pequenos **filtros** percorrem a imagem e detectam padrões locais: **bordas**, **texturas**, **formas**.
+
+- **Stride** (passo): deslocamento do filtro a cada aplicação.
+- **Padding**: bordas (em geral zeros) que controlam o tamanho da saída e preservam as extremidades.
+:::
+::::
+
+## Camadas de entrada e convolucional
+
+- **Entrada**: recebe a imagem; dimensão = resolução × **canais** (ex.: RGB).
+- **Convolucional**: aplica filtros e gera os **mapas de características** (*feature maps*).
+- Depois, uma **função de ativação**, como a **ReLU**: troca negativos por zero e introduz **não linearidade**.
+
+![](imgs/cap10/funcoes.png){width="38%" fig-align="center"}
+
+## Camada de pooling
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap10/pooling.png){width="100%"}
+
+**Reduz** a dimensionalidade, mantendo as características importantes; mais robustez a pequenas variações.
+:::
+::: {.column width="50%"}
+Entrada $w_1 \times h_1 \times d_1$:
+
+$$
+w_2 = \frac{w_1 - F}{S} + 1
+$$
+
+$$
+h_2 = \frac{h_1 - F}{S} + 1 \qquad d_2 = d_1
+$$
+
+$F$: tamanho do filtro; $S$: *stride*.
+:::
+::::
+
+## Pooling na prática
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/pooling/" height="460"}
+:::
+
+::: {.nota}
+Mude o tamanho do filtro e o *stride*: veja o cálculo das dimensões e a saída da camada.
+:::
+
+## Camadas finais e dropout
+
+- **Totalmente conectada** (FC): combina as características para **classificar**.
+- **Saída**: função **logística** (duas classes) ou **softmax** (probabilidade de cada classe).
+- **Dropout**: desativa **aleatoriamente** neurônios no treino para reduzir o ***overfitting*** (sobreajuste).
+
+![](imgs/cap10/dropout.png){width="55%" fig-align="center"}
+
+## Arquiteturas de CNN
+
+Empilham convolução, ativação e pooling, seguidas de camadas totalmente conectadas.
+
+| Arquitetura | Destaque |
+|-------------|----------|
+| **LeNet-5** | uma das primeiras; reconhecimento de **dígitos** |
+| **AlexNet** | impulsionou o *deep learning* em visão |
+| **GoogleNet** (Inception) | estruturas mais profundas e eficientes |
+| **ResNet** | **conexões residuais** para redes muito profundas |
+| **MobileNet** | **dispositivos móveis**; convoluções separáveis em profundidade |
+
+## LeNet-5 e AlexNet
+
+![](imgs/cap10/lenet5.png){width="48%" fig-align="center"}
+
+![](imgs/cap10/alexnet.png){width="56%" fig-align="center"}
+
+## MobileNet
+
+![](imgs/cap10/mobilenet.png){width="85%" fig-align="center"}
+
+Projetada para **dispositivos móveis**: convoluções **separáveis em profundidade**, mais leves.
+
+## Classificando pássaros com MobileNet
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/mobilenet/" height="460"}
+:::
+
+::: {.nota}
+Classificador **pré-treinado** da biblioteca [ml5](https://docs.ml5js.org).
+:::
+
+## HandPose: pontos da mão
+
+:::: {.columns}
+::: {.column width="40%"}
+![](imgs/cap10/hand.png){width="100%"}
+:::
+::: {.column width="60%"}
+```js
+function setup() {
+  createCanvas(640, 480);
+  video = createCapture(VIDEO);
+  video.size(640, 480);
+  video.hide();
+  handPose = ml5.handPose(video, () => {
+    handPose.detectStart(video, gotHands);
+  });
+}
+
+function gotHands(results) {
+  hands = results;   // atualizado a cada quadro
+}
+```
+
+`draw` desenha os **pontos** (vermelho) e liga as **articulações** (verde).
+:::
+::::
+
+## HandPose ao vivo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/handpose/" height="480"}
+:::
+
+::: {.nota}
+O navegador vai pedir permissão para usar a **câmera**.
+:::
+
+## Síntese
+
+- De descritores definidos **manualmente** a representações **aprendidas** automaticamente.
+- Os conceitos clássicos continuam importantes: **interpretabilidade**, **simplicidade** e **poucos dados**.
+
+. . .
+
+```text
+aquisição → pré-processamento → segmentação → representação e descrição → interpretação
+```
+
+## Exercícios
+
+1. O que é **interpretação** de imagens? Como ela se diferencia da segmentação e da descrição?
+2. Explique as etapas de um sistema típico de **visão computacional** e o papel de cada uma.
+3. O que são **features**? Dê exemplos usados em imagens.
+4. Por que separar conjuntos de **treinamento** e de **teste**?
+5. Explique **acurácia**, **precisão**, **revocação** e **F1-score**, e a **matriz de confusão**.
+6. Classifique objetos em duas classes com **área** e **perímetro** usando **KNN**.
+
+## Atividade: reconhecimento de gestos
+
+A partir do exemplo **HandPose** (ml5.js), classificar gestos da mão em tempo real.
+
+:::: {.columns}
+::: {.column width="50%"}
+1. Capturar o vídeo da **webcam**;
+2. Detectar a mão e seus **pontos-chave**;
+3. Decidir se cada dedo está **estendido** ou **dobrado**;
+4. Exibir o **rótulo** do gesto na tela.
+:::
+::: {.column width="50%"}
+| Gesto | Regra |
+|-------|-------|
+| **Mão aberta** | todos os dedos estendidos |
+| **Mão fechada** | todos dobrados |
+| **Positivo** | só o polegar estendido |
+| **Paz e amor** | indicador e médio estendidos |
+:::
+::::

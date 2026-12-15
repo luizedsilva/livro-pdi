@@ -1,0 +1,432 @@
+---
+title: "Segmentação de imagens"
+subtitle: "Processamento Digital de Imagens · Aula 9"
+---
+
+## Objetivos da aula
+
+- Entender a **segmentação** como a divisão da imagem em **regiões significativas**
+- Conhecer as principais abordagens: **limiarização**, **bordas**, **regiões**, **watershed**, **clustering** e **IA**
+- Simular o algoritmo de **watershed por marcadores**
+- Avaliar uma segmentação com **precisão**, **recall** e **IoU**
+
+::: {.nota}
+Material completo: [Capítulo 8 do livro](https://luizedsilva.github.io/livro-pdi/chapters/segmentacao.html)
+:::
+
+## O que é segmentar
+
+![](imgs-cap/segmenta.png){width="55%" fig-align="center"}
+
+Dividir a imagem em **regiões distintas e significativas**, cada uma **homogênea** em intensidade, cor, textura ou forma.
+
+## Por que segmentar
+
+- Organiza a imagem em **partes coerentes**, em vez de pixels isolados.
+- Reduz a complexidade e direciona as etapas seguintes: **classificação**, **reconhecimento**, **análise**.
+- É a **ponte** entre o processamento de **baixo nível** (pixels) e a compreensão de **alto nível** (objetos).
+
+. . .
+
+::: {.nota}
+Aplicações: visão computacional, reconhecimento de padrões, imagens médicas (tumores), inspeção industrial (defeitos).
+:::
+
+# Conceito formal {background-color="#34244e"}
+
+## Definição formal
+
+A imagem $I$ é decomposta em regiões $R_1, R_2, \dots, R_n$ tais que:
+
+1. **Cobertura**: $\bigcup_{i=1}^{n} R_i = I$ (todo pixel pertence a alguma região);
+2. **Disjunção**: $R_i \cap R_j = \emptyset$, para $i \neq j$ (nenhum pixel em duas regiões);
+3. **Homogeneidade**: cada $R_i$ satisfaz um **critério** (intensidade, cor, textura...);
+4. **Regiões adjacentes** não são homogêneas pelo mesmo critério.
+
+. . .
+
+::: {.nota}
+A condição 4 evita a **fragmentação excessiva**: se duas vizinhas pudessem ser unidas, a segmentação não seria adequada.
+:::
+
+# Limiarização {background-color="#34244e"}
+
+## Limiarização global
+
+Um limiar $T$ classifica cada pixel em **objeto** ou **fundo**:
+
+$$
+g(x,y) =
+\begin{cases}
+1 & \text{se } I(x,y) \geq T \\
+0 & \text{se } I(x,y) < T
+\end{cases}
+$$
+
+- Um **único** $T$ para a imagem toda.
+- Funciona bem com **histogramas bimodais** (objeto e fundo bem separados).
+- Falha com **iluminação não uniforme**.
+
+## Detecção de pontos isolados
+
+:::: {.columns}
+::: {.column width="45%"}
+Convolução com a máscara
+
+$$
+\begin{bmatrix}
+-1 & -1 & -1 \\
+-1 & 8  & -1 \\
+-1 & -1 & -1
+\end{bmatrix}
+$$
+:::
+::: {.column width="55%"}
+Um ponto é detectado se
+
+$$
+|R| > T
+$$
+
+- $R$: resultado da máscara no pixel;
+- $T$: limiar **não negativo**.
+:::
+::::
+
+## Pontos isolados na prática
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/isolado/" height="480"}
+:::
+
+::: {.nota}
+Escolha o nível de ruído sal e pimenta e o limiar: o ruído (ponto isolado) se mistura com algumas bordas.
+:::
+
+## Limiarização adaptativa e Otsu
+
+- **Adaptativa**: $T$ **varia** ao longo da imagem, calculado a partir da **média** ou **mediana** da vizinhança; lida melhor com variações de iluminação.
+
+. . .
+
+- **Otsu**: escolhe $T$ **automaticamente** a partir do histograma, **maximizando a variância entre classes** (ou minimizando a variância intra-classes).
+
+. . .
+
+| Vantagens | Limitações |
+|-----------|------------|
+| simples de implementar | sensível a **ruído** |
+| baixo custo computacional | sensível à **iluminação** |
+| boa para tempo real | difícil com **baixo contraste** |
+
+# Detecção de bordas {background-color="#34244e"}
+
+## Bordas e gradiente
+
+Bordas são **descontinuidades** de intensidade: em geral, os **contornos** dos objetos.
+
+$$
+|\nabla I(x,y)| = \sqrt{G_x^2 + G_y^2} \;\approx\; |G_x| + |G_y|
+$$
+
+- $G_x$, $G_y$: derivadas nas direções **horizontal** e **vertical**.
+- Gradiente **alto** indica **borda**.
+- Operadores clássicos: **Sobel** e **Prewitt**.
+
+## Filtro de Sobel
+
+![](imgs/cap8/sobel.png){width="50%" fig-align="center"}
+
+As máscaras combinam **diferenciação** e **suavização**:
+
+$$
+M(x, y) \approx \begin{aligned}[t] &\left|(z_6 + 2z_7 + z_8) - (z_0 + 2z_1 + z_2)\right| \\ +\, &\left|(z_2 + 2z_5 + z_8) - (z_0 + 2z_3 + z_6)\right|\end{aligned}
+$$
+
+## Perfil e derivadas
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/profile/" height="480"}
+:::
+
+::: {.nota}
+Clique numa linha da imagem: aparecem o perfil de intensidade, o perfil amostrado e as estimativas da 1ª e da 2ª derivadas.
+:::
+
+## Sobel em C
+
+```c
+image sobel(image in) {
+    image out = img_clone(in);
+    int nc = in->nc, nl = in->nr, *px = in->px;
+    for (int i = 1; i < nl - 1; i++)
+        for (int j = 1; j < nc - 1; j++) {
+            int z0 = px[(i-1)*nc + j-1], z1 = px[(i-1)*nc + j], z2 = px[(i-1)*nc + j+1];
+            int z3 = px[i*nc + j-1],                            z5 = px[i*nc + j+1];
+            int z6 = px[(i+1)*nc + j-1], z7 = px[(i+1)*nc + j], z8 = px[(i+1)*nc + j+1];
+            out->px[i*nc + j] = abs((z6 + 2*z7 + z8) - (z0 + 2*z1 + z2)) +
+                                abs((z2 + 2*z5 + z8) - (z0 + 2*z3 + z6));
+        }
+    return out;
+}
+```
+
+::: {.nota}
+$z_0 \dots z_8$ são os vizinhos $3 \times 3$ do pixel, lidos linha a linha ($z_4$ é o centro).
+:::
+
+## Laplaciano
+
+**Segunda derivada**: a "variação da variação" da intensidade.
+
+$$
+\nabla^2 I = \frac{\partial^2 I}{\partial x^2} + \frac{\partial^2 I}{\partial y^2}
+$$
+
+$$
+\nabla^2 I = I(x+1,y) + I(x-1,y) + I(x,y+1) + I(x,y-1) - 4I(x,y)
+$$
+
+- Operador **não direcional**: um escalar com sinal.
+- O gradiente, ao contrário, indica a **orientação** da borda.
+
+## Canny e limitações
+
+**Canny** combina várias etapas:
+
+1. suavização com filtro **Gaussiano**;
+2. cálculo do **gradiente**;
+3. **supressão de não-máximos**;
+4. limiarização com **histerese**.
+
+Mais robusto ao ruído; bordas **finas** e bem definidas.
+
+. . .
+
+::: {.nota}
+Limitação geral: bordas **incompletas** ou ruidosas dificultam formar **regiões fechadas**.
+:::
+
+# Segmentação por regiões {background-color="#34244e"}
+
+## Crescimento de regiões
+
+Enfatiza a **homogeneidade interna**, e não as descontinuidades.
+
+- Parte de **sementes** (manuais ou automáticas).
+- Incorpora vizinhos que satisfazem um critério de **similaridade**:
+
+$$
+|I(x,y) - \mu_R| < T
+$$
+
+- $\mu_R$: média da região; $T$: tolerância.
+- Para quando **nenhum** pixel novo pode ser adicionado.
+
+## Divisão e fusão
+
+- A imagem começa como **uma única região**.
+- Se não for homogênea, é **dividida** em partes menores: por exemplo, em **quadtree** (4 sub-regiões, recursivamente).
+- Depois, regiões **adjacentes semelhantes** são **fundidas**.
+
+. . .
+
+::: {.nota}
+A escolha do **critério de similaridade** e dos **limiares** define a qualidade do resultado.
+:::
+
+# Morfologia e watershed {background-color="#34244e"}
+
+## Operadores morfológicos
+
+Usam um **elemento estruturante** $B$ que define a vizinhança.
+
+- **Erosão**: reduz regiões claras; remove ruídos e separa objetos.
+- **Dilatação**: expande regiões; preenche falhas e conecta componentes.
+
+. . .
+
+| Operação | Definição | Uso |
+|----------|-----------|-----|
+| **Abertura** | $A \circ B = (A \ominus B) \oplus B$ | remove pequenos objetos |
+| **Fechamento** | $A \bullet B = (A \oplus B) \ominus B$ | preenche lacunas, suaviza contornos |
+
+## Watershed: a ideia
+
+A imagem é uma **superfície topográfica**: intensidade = **altitude**.
+
+- Regiões escuras são **vales** (bacias); regiões claras, **divisores de água**.
+- Simula uma **inundação** a partir dos mínimos locais.
+- Quando duas bacias se encontram, constrói-se uma **barreira**: a linha de **watershed**.
+
+. . .
+
+::: {.nota}
+Problema: muitos mínimos locais (ruído) causam **supersegmentação**. Solução: **marcadores** dentro dos objetos e no fundo.
+:::
+
+## Watershed por marcadores
+
+- Cada marcador recebe um **rótulo**; cria-se uma **fila de prioridade** por nível de cinza.
+- Só os **vizinhos** dos marcadores entram na fila.
+
+. . .
+
+Para cada pixel $x$ retirado da fila:
+
+1. Vizinhos rotulados com **um só rótulo** → $x$ recebe esse rótulo.
+2. Vizinhos com **dois ou mais rótulos** → $x$ é ponto de **watershed** (rótulo especial).
+3. Vizinhos ainda não rotulados e fora da fila **entram na fila** (nível menor → fila ativa).
+
+Repete até a fila **esvaziar**.
+
+## Simulação em 1D
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/simula/" height="460"}
+:::
+
+::: {.nota}
+Marcadores iniciais: $a = 1$, $f = 2$ e $h = 3$. Os pontos de watershed aparecem em amarelo (valor 4).
+:::
+
+## Watershed em 2D
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/watershed2d/" height="500"}
+:::
+
+::: {.nota}
+Uma marca por região: as regiões crescem até se encontrarem nas linhas divisoras de água.
+:::
+
+## Watershed como relevo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/watershed3d/" height="500"}
+:::
+
+::: {.nota}
+A mesma imagem como superfície: a inundação do relevo, passo a passo.
+:::
+
+## Watershed em imagens reais
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/watershed/" height="460"}
+:::
+
+::: {.nota}
+Clique numa região para criar um marcador (o outro é a borda). O watershed roda sobre o **gradiente morfológico** (dilatação − erosão).
+:::
+
+# Clustering e inteligência artificial {background-color="#34244e"}
+
+## K-means
+
+Pixels são pontos num **espaço de características** (intensidade, cor, posição).
+
+- Divide os dados em $K$ **grupos** definidos previamente.
+- Alterna: **atribuir** cada pixel ao centroide mais próximo → **atualizar** os centroides.
+- Minimiza:
+
+$$
+J = \sum_{k=1}^{K} \sum_{x_i \in C_k} \| x_i - \mu_k \|^2
+$$
+
+::: {.nota}
+$C_k$: pontos do cluster $k$; $\mu_k$: seu centroide.
+:::
+
+## K-means em imagens
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/kmeans/" height="420"}
+:::
+
+## Mean Shift e atributos
+
+- **Mean Shift** não exige o número de grupos.
+- Desloca cada ponto em direção às regiões de **maior densidade**; os pontos convergem para os **modos** da distribuição.
+
+. . .
+
+Escolha dos atributos:
+
+- **intensidade**: imagens em tons de cinza;
+- **cor**: imagens RGB;
+- **posição**: favorece regiões mais **compactas**.
+
+## Segmentação com IA
+
+- Modelos **aprendem** os padrões a partir dos dados, sem regras manuais.
+- **CNNs**: representações hierárquicas, de bordas e texturas até objetos.
+- **U-Net**: formato em "U", com **encoder** (extrai características) e **decoder** (reconstrói a segmentação); muito usada em medicina.
+- **Mask R-CNN**: além das caixas, gera uma **máscara** para cada objeto.
+
+. . .
+
+::: {.nota}
+Custo: muitos **dados rotulados**, alto custo computacional e implementação mais complexa.
+:::
+
+# Avaliação e aplicações {background-color="#34244e"}
+
+## Avaliação da segmentação
+
+Compara o resultado com o ***ground truth*** (anotação de referência).
+
+$$
+\text{Precisão} = \frac{TP}{TP + FP} \qquad \text{Recall} = \frac{TP}{TP + FN}
+$$
+
+$$
+\text{IoU} = \frac{|A \cap B|}{|A \cup B|}
+$$
+
+- $A$: pixels segmentados pelo algoritmo; $B$: pixels da referência.
+- **IoU** (índice de Jaccard): quanto maior, maior a concordância.
+
+## Desafios
+
+- **Ruído**: falsas bordas e regiões não homogêneas.
+- **Iluminação** variável: o mesmo objeto com valores distintos.
+- **Oclusão** e objetos sobrepostos: contornos mal definidos.
+- **Texturas** complexas: levam à supersegmentação.
+- **Parâmetros**: limiares, janelas e critérios dependem da imagem.
+
+## Aplicações
+
+- **Diagnóstico médico**: órgãos, tumores, evolução de doenças.
+- **Veículos autônomos**: faixas, pedestres, veículos, obstáculos.
+  - **semântica**: uma classe para cada pixel;
+  - **por instâncias**: distingue cada objeto individualmente.
+- **Agricultura de precisão**, **reconhecimento facial** e **análise de documentos** (OCR).
+
+. . .
+
+::: {.nota}
+Não há método universal: muitas vezes, a solução **combina** abordagens.
+:::
+
+## Exercícios
+
+1. O que é **segmentação**? Qual a diferença entre segmentar e **reconhecer**?
+2. Diferencie limiarização **global** e **local**. Como o **histograma** ajuda a escolher o limiar?
+3. Explique o princípio do método de **Otsu**: o que é maximizar a variância entre classes?
+4. Explique o **crescimento de regiões**: como escolher as sementes e o critério de similaridade?
+5. Explique o **watershed**: bacias, linhas de divisão e **supersegmentação**.
+6. Implemente a limiarização **global** (limiar do usuário) e a de **Otsu**, e compare os resultados.
+
+## Atividade: borrar o fundo com watershed
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap8/borrarfundo.png){width="100%"}
+:::
+::: {.column width="50%"}
+Programa `borre.c` sobre uma imagem **PPM**:
+
+1. Intensidade: $I = \frac{R + G + B}{3}$
+2. **Gradiente** da intensidade
+3. **Watershed**: objeto (`MARK1`), fundo (`MARK2`) e contorno (`WSHED`)
+4. **Borra** só o fundo (média na vizinhança $(2k+1)^2$)
+
+```bash
+./borre imagem.ppm
+```
+:::
+::::

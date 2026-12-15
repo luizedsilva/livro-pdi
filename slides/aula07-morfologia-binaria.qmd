@@ -1,0 +1,400 @@
+---
+title: "Morfologia matemática binária"
+subtitle: "Processamento Digital de Imagens · Aula 7"
+---
+
+## Objetivos da aula
+
+- Entender a ideia da **morfologia matemática**: a forma dos objetos analisada por um **elemento estruturante**
+- Representar imagens binárias como **conjuntos** e revisar as operações de conjuntos
+- Conhecer **dilatação**, **erosão**, **abertura**, **fechamento**, **tudo-ou-nada**, **afinamento** e **espessamento**
+- Aplicar operações **geodésicas** e a **reconstrução** morfológica
+
+::: {.nota}
+Material completo: [Capítulo 7 do livro](https://luizedsilva.github.io/livro-pdi/chapters/morfologia.html)
+:::
+
+## O que é morfologia matemática
+
+:::: {.columns}
+::: {.column width="45%"}
+![](imgs-cap/morfologia.png){width="100%"}
+:::
+::: {.column width="55%"}
+- Ramo **não linear** do PDI, criado nos anos 1960 por **Matheron** e **Serra**.
+- Extrai informação da imagem manipulando suas **formas**.
+- Operações fundamentais: **dilatação** e **erosão**.
+- Primeiro para imagens **binárias**; depois estendida para **tons de cinza**.
+:::
+::::
+
+## O elemento estruturante como sonda
+
+- Uma pequena forma, o **elemento estruturante**, **percorre** a imagem.
+- Em cada posição, verifica como sua forma **se ajusta** às estruturas da imagem.
+- O resultado depende da **forma**, do **tamanho** e da **orientação** do elemento.
+
+. . .
+
+**Aplicações**: filtragem de ruído, segmentação, detecção de bordas, textura, esqueletização, componentes conexos...
+
+::: {.nota}
+Visão robótica, inspeção industrial, microscopia, imagens médicas, sensoriamento remoto, OCR.
+:::
+
+# Imagens como conjuntos {background-color="#34244e"}
+
+## Imagem binária como conjunto
+
+Os pixels com valor **1** pertencem ao conjunto; os com valor **0**, não:
+
+$$
+A = \{ (x, y) \in \mathbb{Z}^2 \mid f(x,y) = 1 \}
+$$
+
+. . .
+
+$$
+A \cup B = \{ z \mid z \in A \ \text{ou} \ z \in B \} \qquad\qquad
+A \cap B = \{ z \mid z \in A \ \text{e} \ z \in B \}
+$$
+
+- **União**: combina os objetos das duas imagens.
+- **Interseção**: só as regiões **comuns**.
+
+## Complemento, simétrico e translação
+
+![](imgs/cap7/conjunto1.png){width="85%" fig-align="center"}
+
+:::: {.columns}
+::: {.column width="33%"}
+**Complemento**
+$$X^c = \{p \in D_I: I(p) = 0\}$$
+:::
+::: {.column width="33%"}
+**Simétrico**
+$$\breve{X} = \{-p: p \in X\}$$
+:::
+::: {.column width="34%"}
+**Translação**
+$$X_u = \{p+u: p \in X\}$$
+:::
+::::
+
+## Exemplo
+
+Para a imagem $X$ da figura anterior:
+
+$$X = \{(-1,0),(-1,1),(0,-1),(0,0),(0,1),(1,0)\}$$
+
+. . .
+
+$$X^c = \{(-1,-1),(1,-1),(1,1),(2,-1),(2,0),(2,1)\}$$
+
+$$\breve{X} = \{(1,0),(1,-1),(0,1),(0,0),(0,-1),(-1,0)\}$$
+
+$$X_{(1,0)} = \{(0,0),(0,1),(1,-1),(1,0),(1,1),(2,0)\}$$
+
+::: {.nota}
+O simétrico **espelha** os pontos em relação à diagonal (linha vermelha pontilhada).
+:::
+
+## Diferença
+
+$$
+X\backslash Y = X \cap Y^c
+$$
+
+![](imgs/cap7/conjunto2.png){width="55%" fig-align="center"}
+
+Remove de $X$ as regiões que coincidem com $Y$.
+
+# Operações clássicas {background-color="#34244e"}
+
+## Incluir ou interceptar
+
+Seja $B_p$ o elemento estruturante **centrado em** $p$ e $I$ uma imagem binária:
+
+- $B_p \subset I$: $B_p$ está **incluído** em $I$;
+- $B_p \cap I \neq \emptyset$: $B_p$ **intercepta** $I$;
+- $B_p \cap I = \emptyset$: $B_p$ **não intercepta** $I$.
+
+. . .
+
+| Operação | Notação | Pontos $p$ tais que... |
+|---|---|---|
+| **Dilatação** | $\delta_B(I) = I \oplus B$ | $B_p$ **intercepta** $I$ |
+| **Erosão** | $\varepsilon_B(I) = I \ominus B$ | $B_p$ está **incluído** em $I$ |
+
+## Dilatação
+
+$$
+\delta_B(I) = I \oplus B = \{p:I \cap B_p \neq \emptyset\} = \bigcup_{b \in \breve{B}} I_b
+$$
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap7/dilatacao-conjunto.png){width="70%"}
+:::
+::: {.column width="45%"}
+- **União** das translações da imagem por cada ponto do elemento **refletido**.
+- **Expande** os objetos.
+- Preenche **lacunas**, conecta componentes próximos, suaviza contornos internos.
+:::
+::::
+
+## Dilatação passo a passo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/dilatacao/" height="420"}
+:::
+
+::: {.nota}
+Clique em **Passo** para mover o elemento estruturante; à direita, o resultado da dilatação.
+:::
+
+## Erosão
+
+$$
+\varepsilon_B(I) = I \ominus B = \{p:\breve{B}_p \subseteq I\} = \bigcap_{b \in B} I_b
+$$
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap7/erosao-conjunto.png){width="70%"}
+:::
+::: {.column width="45%"}
+- **Interseção** das translações da imagem por cada ponto do elemento.
+- Operação **dual** da dilatação: **reduz** os objetos.
+- Remove **protuberâncias** e ruídos isolados, separa objetos ligados por regiões estreitas.
+:::
+::::
+
+## Erosão passo a passo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/erosao/" height="420"}
+:::
+
+::: {.nota}
+Clique em **Passo** para mover o elemento estruturante; à direita, o resultado da erosão.
+:::
+
+## Abertura e fechamento
+
+**Abertura**: erosão seguida de dilatação
+
+$$
+\gamma_B(I) = I \circ B = \delta_B (\varepsilon_B(I))
+$$
+
+- Remove estruturas **pequenas e finas**, saliências estreitas e ruídos; suaviza contornos.
+
+. . .
+
+**Fechamento**: dilatação seguida de erosão
+
+$$
+\varphi_B(I) = I \bullet B = \varepsilon_B (\delta_B(I))
+$$
+
+- Preenche **pequenos buracos**, conecta regiões próximas; suaviza contornos.
+
+## Erosão, dilatação, abertura e fechamento
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/morfo/" height="480"}
+:::
+
+::: {.nota}
+Aplique as quatro operações sobre imagens PBM.
+:::
+
+## Tudo-ou-nada (*hit-or-miss*)
+
+- Detecta **padrões exatos** numa imagem binária.
+- Dois elementos estruturantes: um com os pixels que **devem estar presentes** (1) e outro com os que **devem estar ausentes** (0).
+- Resultado 1 só se **todo** o padrão é satisfeito: "tudo ou nada".
+- Combinação de **duas erosões**: da imagem e do seu **complemento**.
+
+. . .
+
+::: {.nota}
+Útil para detectar **cantos**, cruzamentos e terminações de linhas; é sensível a ruído.
+:::
+
+## Afinamento
+
+- Reduz a **espessura** dos objetos, preservando a **conectividade**: o resultado é o **esqueleto**.
+- Remove, iterativamente, só pontos da **borda**:
+
+$$
+I \bigcirc B = I \backslash (I \otimes B)
+$$
+
+. . .
+
+- Aplicado **até a idempotência** com uma sequência de elementos **homotópicos** $B^1, B^2, \ldots$:
+
+$$
+I^1 = I \bigcirc B^1, \quad I^2 = I^1 \bigcirc B^2, \quad \ldots, \quad I^n = I^{n-1} \bigcirc B^n
+$$
+
+## Espessamento e família homotópica
+
+**Espessamento**: dual do afinamento; **adiciona** pixels de forma controlada.
+
+$$
+I \bigodot B = I \cup (I \otimes B)
+$$
+
+![](imgs/cap7/familia.png){width="42%" fig-align="center"}
+
+::: {.nota}
+Família homotópica para afinamento ou espessamento.
+:::
+
+## Afinamento passo a passo
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/simulacao/" height="380"}
+:::
+
+::: {.nota}
+Clique em **Passo**: aplica a família homotópica pixel a pixel; à direita, o resultado do afinamento.
+:::
+
+## Afinamento de Zhang–Suen
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/afinamento/" height="480"}
+:::
+
+::: {.nota}
+Algoritmo rápido de afinamento aplicado à silhueta de um homem.
+:::
+
+# Operações geodésicas {background-color="#34244e"}
+
+## Distância geodésica
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap7/distancia-geodesica.png){width="100%"}
+:::
+::: {.column width="50%"}
+- $d_A(x,y)$: comprimento do **menor caminho** de $x$ a $y$ **inteiramente contido** em $A$.
+- O fundo é uma **barreira**; caminha-se só por pixels do objeto (vizinhança 4 ou 8).
+- Se $x$ e $y$ estão em componentes **desconexas**: $d_A(x,y) = \infty$.
+:::
+::::
+
+. . .
+
+$$
+d_A(x,B) = \inf_{y \in B} d_A(x,y)
+$$
+
+## Bola e dilatação geodésicas
+
+**Bola geodésica** de raio $\lambda$ em $X$:
+
+$$
+B_X(x,\lambda) = \{ y \in X : d_X(x,y) \leq \lambda \}
+$$
+
+. . .
+
+**Dilatação geodésica** de $Y \subseteq X$ (a **máscara** $X$ limita o crescimento):
+
+$$
+\delta_X^\lambda(Y) = \{ x \in X : B_X(x,\lambda) \cap Y \neq \emptyset \}
+$$
+
+$$
+\delta^{1}_{X}(Y) = (Y \oplus B) \cap X \qquad\qquad
+\delta^{n}_{X}(Y) = \underbrace{\delta^{1}_{X}\big(\cdots \delta^{1}_{X}(Y)\cdots\big)}_{n \text{ vezes}}
+$$
+
+## Erosão geodésica
+
+$$
+\varepsilon^{\lambda}_{X}(Y) = \{ x \in X : B_X(x,\lambda) \subseteq Y \}
+$$
+
+- Ficam só os pontos suficientemente **internos** a $Y$.
+- **Contração controlada**: respeita a máscara $X$.
+- Útil para remover ruídos finos e identificar **regiões centrais**.
+
+## Reconstrução geodésica
+
+![](imgs/cap7/reconstrucao.png){width="50%" fig-align="center"}
+
+- $I$: imagem **máscara**; $J \subseteq I$: imagem **marcadora**; $I_1, \ldots, I_n$: componentes conexos de $I$.
+
+$$
+\rho_I(J) = \bigcup_{J \cap I_k \neq \emptyset} I_k = \bigcup_{n \geq 1} \delta^n_I(J)
+$$
+
+## Reconstrução: como funciona
+
+- Ficam só os **componentes conexos** de $I$ atingidos pelo marcador $J$.
+- Uma **propagação** a partir de $J$, dentro da máscara, até a **idempotência**.
+- Usos: segmentação, remoção de objetos indesejados, filtragem por **conectividade**.
+
+. . .
+
+**Exemplo**: letras de um texto
+
+1. **Erosão** com um retângulo: só restam as letras com aquela altura e largura (**marcador**).
+2. **Reconstrução** com a imagem original como **máscara**: as letras voltam inteiras.
+
+## Reconstrução geodésica interativa
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/geodesica/" height="500"}
+:::
+
+::: {.nota}
+Ajuste o tamanho do elemento estruturante: só as letras que o contêm são reconstruídas.
+:::
+
+## Propriedades e aplicações
+
+- **Idempotência**: repetir abertura ou fechamento não muda o resultado.
+- **Dualidade**: erosão/dilatação e abertura/fechamento são **duais**.
+- **Invariância por translação**: não depende da posição absoluta dos objetos.
+
+. . .
+
+**Aplicações da morfologia binária**: remoção de ruído impulsivo, preenchimento de regiões, extração de contornos, análise de conectividade, pré-processamento para **segmentação** e **reconhecimento**.
+
+## Exercícios
+
+1. O que é um **elemento estruturante**? Como sua forma influencia o resultado? Dê exemplos (3×3, cruz, disco).
+2. Explique a **erosão** e a **dilatação**: efeitos sobre os objetos e diferença prática.
+3. Explique **abertura** e **fechamento** e quando usar cada uma.
+4. Numa imagem binária com ruído, que ruído a **abertura** remove? Que falha o **fechamento** corrige?
+5. Implemente **erosão** e **dilatação** de imagens binárias com elemento estruturante 3×3.
+6. Implemente **abertura** e **fechamento** e compare os resultados em imagens com ruído.
+
+## Atividade: reconstrução geodésica
+
+:::: {.columns}
+::: {.column width="50%"}
+- Entrada: imagem binária **PBM** (máscara $I$) e arquivo com as **coordenadas** das marcas (marcador $J$).
+- Reconstrução por dilatações geodésicas até a idempotência **ou** crescimento de regiões (busca em largura).
+- Saída: só os componentes conexos **marcados**.
+
+```bash
+./reconstroi imagem.pbm marcas.txt
+```
+:::
+::: {.column width="50%"}
+```text
+2
+22 435
+22 468
+```
+
+![](imgs/cap7/reconstroi.png){width="100%"}
+
+::: {.nota}
+Só as letras **i** e **a** devem ser reconstruídas.
+:::
+:::
+::::

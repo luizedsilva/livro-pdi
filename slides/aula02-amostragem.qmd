@@ -1,0 +1,387 @@
+---
+title: "Amostragem e quantização"
+subtitle: "Processamento Digital de Imagens · Aula 2"
+---
+
+## Objetivos da aula
+
+- Relacionar o **sistema visual humano** com um sistema de processamento de imagens
+- Entender como os **sensores** capturam uma imagem
+- Distinguir **amostragem** (onde medir) de **quantização** (que valores guardar)
+- Representar uma imagem digital como **matriz** e ler os formatos **PBM, PGM e PPM**
+
+::: {.nota}
+Material completo: [Capítulo 2 do livro](https://luizedsilva.github.io/livro-pdi/chapters/amostragem.html)
+:::
+
+## Do contínuo ao discreto
+
+Uma cena do mundo real é **contínua**:
+
+- no **espaço**: há infinitos pontos em qualquer região;
+- na **intensidade**: a luz pode assumir qualquer valor.
+
+O computador só trabalha com valores **discretos**. A conversão tem duas etapas:
+
+. . .
+
+| Etapa | Discretiza | Pergunta |
+|-------|-----------|----------|
+| **Amostragem** | as coordenadas $(x, y)$ | *onde* a imagem é medida? |
+| **Quantização** | a intensidade $f(x, y)$ | *quais valores* a medida pode ter? |
+
+# Percepção visual {background-color="#34244e"}
+
+## Sistema de processamento de imagens
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap2/sistema.png){width="100%"}
+:::
+::: {.column width="45%"}
+- **Aquisição**: câmeras, scanners
+- **Processamento**: o computador
+- **Armazenamento**: mídias digitais
+- **Saída**: monitores, impressoras
+
+O modelo se inspira no próprio **sistema visual humano**.
+:::
+::::
+
+## O olho humano
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap2/olho.png){width="100%"}
+:::
+::: {.column width="45%"}
+- A luz atravessa a **córnea** e o **cristalino** e é focalizada na **retina**.
+- Os **fotorreceptores** convertem luz em sinais elétricos, levados ao cérebro pelo **nervo óptico**.
+- A imagem na retina é **invertida**: o cérebro a interpreta e reconstrói.
+
+::: {.nota}
+Perceber não é só física: é também **cognição**.
+:::
+:::
+::::
+
+## Fóvea, cones e bastonetes
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap2/conesbastonetes.png){width="100%"}
+:::
+::: {.column width="50%"}
+- **Bastonetes**: muito sensíveis à luz; percepção de **brilho**.
+- **Cones**: percepção de **cores**.
+- **Fóvea**: depressão no centro da retina, com grande densidade de cones e **alta acuidade**.
+
+. . .
+
+Os sensores **CCD** e **CMOS** seguem a mesma ideia: uma **matriz** de elementos sensíveis à luz.
+:::
+::::
+
+## Bandas de Mach
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap2/mach.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Cada faixa tem intensidade **uniforme**...
+- ...mas vemos bordas **mais claras** e **mais escuras** em cada transição.
+- Causa: **inibição lateral** na retina; neurônios vizinhos inibem uns aos outros e o contraste nas bordas aumenta.
+
+::: {.nota}
+A intensidade **percebida** nem sempre é a intensidade **física**.
+:::
+:::
+::::
+
+## Ilusões de ótica
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/lines/" height="520"}
+:::
+
+::: {.nota}
+Kanizsa (contornos ilusórios) · linhas radiais (vibração) · Müller-Lyer (comprimentos) · Zöllner (paralelas que parecem inclinadas)
+:::
+
+# Imagens digitais e sensores {background-color="#34244e"}
+
+## O espectro eletromagnético
+
+![](imgs/cap2/espectro.png){width="85%" fig-align="center"}
+
+A luz **visível** (cerca de 400 a 700 nm) é só uma pequena faixa do espectro.
+
+## Imagens além do visível
+
+| Faixa | Aplicações |
+|-------|-----------|
+| **Raios gama** | medicina nuclear (PET), astrofísica |
+| **Raios X** | radiografias, inspeção industrial, bagagens |
+| **Ultravioleta** | fluorescência, perícia, documentos |
+| **Visível** | fotografia, vídeo, visão computacional |
+| **Infravermelho** | imagens térmicas, vigilância, inspeção predial |
+| **Micro-ondas** | radar, sensoriamento remoto, meteorologia |
+| **Rádio** | radioastronomia, ressonância magnética |
+
+. . .
+
+Uma **imagem** não depende só da luz visível, mas de como a **radiação interage** com os objetos.
+
+## Sensores de imagem
+
+Um sensor converte **energia luminosa** em **sinal elétrico**: a tensão é proporcional à intensidade da luz.
+
+![](imgs/cap2/sensor1.png){width="38%" fig-align="center"}
+
+## Sensores lineares e matriciais
+
+:::: {.columns}
+::: {.column width="55%"}
+**Linear**: captura a imagem **linha a linha** (scanners).
+
+![](imgs/cap2/sensorlinear.png){width="100%"}
+:::
+::: {.column width="45%"}
+**Matricial**: uma matriz 2D de elementos; o mais comum nas câmeras digitais.
+
+![](imgs/cap2/sensormatricial.png){width="90%"}
+:::
+::::
+
+# Amostragem e quantização {background-color="#34244e"}
+
+## Amostragem
+
+A **amostragem** discretiza o **espaço**: a cena contínua vira uma **grade regular** de pontos, os **pixels**.
+
+$$
+f(x, y) \text{ contínua} \;\longrightarrow\; f(x, y) \text{ definida só em } x, y \text{ inteiros}
+$$
+
+![](imgs/cap2/amostragem.png){width="50%" fig-align="center"}
+
+::: {.nota}
+Sinal 1D em vermelho: as amostras (no eixo $x$) e os níveis (no eixo $y$).
+:::
+
+## Resolução espacial
+
+- Número de **amostras por unidade de comprimento**, em geral em **DPI** (*dots per inch*).
+- Mais resolução → mais pixels → **mais detalhe** visual.
+
+. . .
+
+- Imagens do **mesmo tamanho físico** podem ter resoluções diferentes.
+- Imagens com a **mesma resolução** podem ter tamanhos físicos diferentes.
+
+## Quantização
+
+A **quantização** discretiza a **intensidade**: cada amostra só pode assumir $L$ níveis.
+
+$$
+L = 2^k \qquad k = \text{bits por pixel}
+$$
+
+. . .
+
+| $k$ (bits) | $L$ (níveis de cinza) |
+|:----------:|:---------------------:|
+| 8 | 256 |
+| 4 | 16 |
+| 2 | 4 |
+| 1 | 2 (imagem binária) |
+
+Quantizar com poucos níveis causa **perda de detalhe** e **bandas** de intensidade (falso contorno).
+
+# Representação da imagem digital {background-color="#34244e"}
+
+## A imagem como matriz
+
+Cada elemento da matriz é a **intensidade** de um pixel.
+
+:::: {.columns}
+::: {.column width="50%"}
+**Binária**: valores 0 ou 1
+
+![](imgs/cap2/binaria.png){width="100%"}
+:::
+::: {.column width="50%"}
+**Tons de cinza**: valores escalares
+
+![](imgs/cap2/cinza.png){width="100%"}
+:::
+::::
+
+## Os pixels de perto
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/pixelzoom/" height="420"}
+:::
+
+::: {.nota}
+Clique numa região da imagem à esquerda: à direita aparecem, ampliados, os pixels e os seus valores.
+:::
+
+## Imagens coloridas
+
+:::: {.columns}
+::: {.column width="40%"}
+A cor pode ser representada por:
+
+- uma **tabela de cores** (paleta);
+- **camadas** de cor, como os canais **R**, **G** e **B**.
+:::
+::: {.column width="60%"}
+![](imgs/cap2/colorida.png){width="100%"}
+:::
+::::
+
+## A imagem como superfície
+
+As coordenadas dão a **posição** e a intensidade dá a **altura**.
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/surface/" height="480"}
+:::
+
+::: {.nota}
+Use o mouse para girar a superfície.
+:::
+
+# Os formatos PBM, PGM e PPM {background-color="#34244e"}
+
+## A família Netpbm
+
+Formatos **simples e transparentes**: os valores dos pixels aparecem explicitamente, sem compressão.
+
+:::: {.columns}
+::: {.column width="30%"}
+**PBM**: binária
+
+```text
+P1
+5 5
+0 0 1 0 0
+0 1 1 1 0
+1 1 1 1 1
+0 1 1 1 0
+0 0 1 0 0
+```
+:::
+::: {.column width="38%"}
+**PGM**: tons de cinza
+
+```text
+P2
+5 5
+255
+0   50  100 150 200
+50  100 150 200 255
+100 150 200 255 200
+150 200 255 200 150
+200 255 200 150 100
+```
+:::
+::: {.column width="32%"}
+**PPM**: colorida (RGB)
+
+```text
+P3
+3 2
+255
+255 0 0  0 255 0  0 0 255
+255 255 0  0 255 255  255 0 255
+```
+:::
+::::
+
+- Cabeçalho: **tipo** (`P1`, `P2`, `P3`), **colunas** e **linhas**, **valor máximo** (exceto no PBM).
+- Versões **ASCII** (`P1`–`P3`), legíveis, e **binárias** (`P4`–`P6`), compactas.
+
+## Uma estrutura de dados para imagem
+
+```c
+typedef struct image {
+    int nr,  // número de linhas
+        nc,  // número de colunas
+        ml,  // maior nível de cinza
+        tp;  // tipo: BW, GRAY ou COLOR
+    int *px; // vetor de pixels (nr * nc)
+} *image;
+
+enum { BW = 1, GRAY, COLOR };
+
+image img_create(int nr, int nc, int ml, int tp) {
+    image img = malloc(sizeof (struct image));
+    img->px = malloc(nr * nc * sizeof(int));
+    img->nr = nr; img->nc = nc; img->ml = ml; img->tp = tp;
+    return img;
+}
+```
+
+::: {.nota}
+O pixel da linha `i`, coluna `j` está em `px[i * nc + j]`. Numa imagem colorida, cada `int` guarda R, G e B: `(r << 16) | (g << 8) | b`.
+:::
+
+## O negativo de uma imagem
+
+:::: {.columns}
+::: {.column width="55%"}
+```c
+image negative(image in) {
+    image out = img_clone(in);
+    for (int i = 0; i < in->nr * in->nc; i++)
+        out->px[i] = in->ml - in->px[i];
+    return out;
+}
+
+int main(int argc, char *argv[]) {
+    image In = img_get(argv[1], GRAY);
+    image Out = negative(In);
+    img_put(Out, "output.pgm", GRAY);
+    img_free(In);
+    img_free(Out);
+}
+```
+:::
+::: {.column width="45%"}
+- `img_get` lê o arquivo PNM;
+- `negative` troca cada pixel por $L_{max} - f(x,y)$;
+- `img_put` grava o resultado.
+
+::: {.nota}
+O código completo de leitura e gravação está no [capítulo 2](https://luizedsilva.github.io/livro-pdi/chapters/amostragem.html).
+:::
+:::
+::::
+
+## Exercícios
+
+1. Explique **amostragem** e **quantização** e o impacto de cada uma na qualidade da imagem.
+2. Uma imagem tem $512 \times 512$ pixels e 256 níveis de cinza. Quantos pixels ela tem?
+   Quantos bits por pixel? Qual o tamanho em bytes?
+3. Leia uma imagem PGM e reduza os níveis de cinza para 128, 64, 32 e 16. Compare os resultados.
+4. Reduza a resolução de uma imagem para $1/2$ e $1/4$ da largura e da altura.
+5. O que degrada mais a imagem: reduzir a **amostragem**, a **quantização** ou as duas?
+
+::: {.nota}
+A atividade prática do capítulo, o **fotomosaico**, usa os conceitos desta aula.
+:::
+
+## Atividade: fotomosaico
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap2/mosaico.png){width="100%"}
+:::
+::: {.column width="50%"}
+- Cada bloco da imagem é trocado por uma **foto** com o tom médio mais próximo.
+- Reduz a **amostragem** (blocos) e a **quantização** (poucos tons).
+- Entrada: um `config.txt` e uma coleção de imagens PGM.
+
+![](imgs/cap2/detalhe.png){width="55%"}
+:::
+::::

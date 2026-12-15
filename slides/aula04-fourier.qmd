@@ -1,0 +1,561 @@
+---
+title: "Transformada de Fourier"
+subtitle: "Processamento Digital de Imagens · Aula 4"
+---
+
+## Objetivos da aula
+
+- Entender a **mudança de domínio**: do espacial para o da **frequência**
+- Conhecer a **Transformada de Fourier** 1D e 2D, contínua e **discreta** (DFT)
+- Calcular a DFT de forma eficiente com a **FFT** (*bit reversal* e *butterfly*)
+- Visualizar o **espectro** e aplicar **filtros** no domínio da frequência
+
+::: {.nota}
+Material completo: [Capítulo 4 do livro](https://luizedsilva.github.io/livro-pdi/chapters/fourier.html)
+:::
+
+## Domínio espacial × domínio da frequência
+
+- **Domínio espacial**: a imagem é a função de intensidade $f(x,y)$; cada ponto é um **pixel**.
+- **Domínio da frequência**: a mesma imagem descrita por suas **componentes senoidais**.
+
+. . .
+
+| Frequências | Na imagem |
+|-------------|-----------|
+| **Baixas** | variações **suaves** de intensidade (regiões homogêneas) |
+| **Altas** | transições **abruptas**: bordas, detalhes finos, ruído |
+
+. . .
+
+Padrões periódicos e texturas, difíceis de ver nos pixels, ficam **evidentes** no espectro.
+
+# Fundamentos {background-color="#34244e"}
+
+## Mudança de domínio: um atalho
+
+:::: {.columns}
+::: {.column width="40%"}
+![](imgs/cap4/mudancadominio.png){width="85%"}
+:::
+::: {.column width="60%"}
+- No domínio original: $y = \dfrac{x}{z}$ exige uma **divisão**.
+- Com o **logaritmo**, a divisão vira **subtração**:
+  $$\log(y) = \log(x) - \log(z)$$
+- A **transformada inversa** (antilogaritmo) devolve o resultado.
+
+::: {.nota}
+A transformada não muda o problema: revela um caminho **mais conveniente** para resolvê-lo.
+:::
+:::
+::::
+
+## A ideia de Fourier (1807)
+
+- **Joseph Fourier**: funções periódicas arbitrárias podem ser escritas como uma **soma ponderada de senos e cossenos**.
+- A ideia foi recebida com **ceticismo**: como funções com descontinuidades seriam somas de funções suaves?
+
+. . .
+
+- A **série de Fourier** permite analisar um sinal pelas suas **frequências constituintes**.
+- Hoje é um pilar de processamento de sinais, comunicações e **imagens**.
+
+## Soma de senoides
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/soma/" height="480"}
+:::
+
+::: {.nota}
+A "soma das senoides" é a soma das quatro senoides, cada uma com frequência e amplitude próprias.
+:::
+
+## Epiciclos: a onda quadrada
+
+:::: {.columns}
+::: {.column width="55%"}
+![](imgs/cap4/epiciclo.png){width="100%"}
+:::
+::: {.column width="45%"}
+- Cada **termo** da série é um **círculo** (epiciclo).
+- **Raio** = amplitude; **velocidade de rotação** = frequência.
+- O centro de cada círculo fica na ponta do raio do anterior.
+- A **projeção vertical** do vetor resultante é a soma da série.
+:::
+::::
+
+## Série de Fourier em movimento
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/epiciclo/" height="500"}
+:::
+
+::: {.nota}
+Com mais termos, a soma se aproxima cada vez mais de uma **onda quadrada**.
+:::
+
+# Transformada de Fourier 1D {background-color="#34244e"}
+
+## Definição
+
+A **Transformada de Fourier contínua** de $f(t)$:
+
+$$
+F(\mu) = \int_{-\infty}^{\infty} f(t)\, e^{-j 2\pi \mu t}\, dt
+$$
+
+- $f(t)$: sinal no tempo (ou espaço); $F(\mu)$: sinal na **frequência** $\mu$; $j = \sqrt{-1}$.
+
+. . .
+
+Pela **identidade de Euler**, a exponencial complexa combina cosseno e seno:
+
+$$
+e^{j\theta} = \cos\theta + j\sin\theta
+$$
+
+A transformada **projeta** o sinal sobre funções base senoidais: mede *quanto* de cada frequência há no sinal.
+
+## Magnitude e fase
+
+Cada $F(\mu)$ é um **número complexo**: $F(\mu) = \operatorname{Re}(F(\mu)) + j\, \operatorname{Im}(F(\mu))$
+
+. . .
+
+- **Magnitude**: a **energia** da frequência $\mu$
+  $$|F(\mu)| = \sqrt{\operatorname{Re}^2 + \operatorname{Im}^2}$$
+- **Fase**: o **deslocamento** da componente senoidal
+  $$\phi(\mu) = \tan^{-1}\left(\frac{\operatorname{Im}}{\operatorname{Re}}\right)$$
+
+::: {.nota}
+Em imagens, a análise costuma se concentrar na **magnitude**: ela mostra onde está a energia do sinal.
+:::
+
+## Transformada inversa
+
+$$
+f(t) = \int_{-\infty}^{\infty} F(\mu)\, e^{j 2\pi \mu t}\, d\mu
+$$
+
+- O sinal é **recuperado integralmente** a partir do espectro.
+- A transformada **não perde informação**, desde que todas as frequências sejam consideradas.
+
+## Exemplo: o pulso retangular
+
+Pulso de altura $A$ e largura $W$:
+
+$$
+F(\mu) = \int_{-W/2}^{W/2} A e^{-j2\pi \mu t}\, dt
+= \frac{A}{j2\pi\mu}\left[e^{j\pi\mu W} - e^{-j\pi\mu W}\right]
+= AW \frac{\sin(\pi \mu W)}{\pi \mu W}
+$$
+
+![](imgs/cap4/g4.svg){width="80%" fig-align="center"}
+
+::: {.nota}
+a) a função; b) a transformada calculada; c) o espectro. Usa-se $\sin \theta = \frac{e^{j\theta} - e^{-j\theta}}{2j}$.
+:::
+
+## Transformada discreta (DFT)
+
+Para $M$ amostras $f(x)$, $x = 0, 1, \ldots, M-1$:
+
+$$
+F(\mu) = \sum_{x=0}^{M-1} f(x)\,e^{-j2\pi\mu x/M},
+\qquad \mu = 0,1,\ldots,M-1
+$$
+
+. . .
+
+**Inversa** (IDFT):
+
+$$
+f(x) = \frac{1}{M}\sum_{\mu=0}^{M-1} F(\mu)\,e^{j2\pi\mu x/M},
+\qquad x = 0,1,\ldots,M-1
+$$
+
+::: {.nota}
+A DFT e a IDFT formam um **par mutuamente inverso**: nada se perde ao ir e voltar.
+:::
+
+## A DFT em C
+
+```c
+#include <complex.h>
+typedef double complex cpx;
+
+// dir = -1: transformada direta; dir = 1: inversa
+void dft(cpx *f, cpx *F, int n, int dir) {
+    cpx J = CMPLX(0, 1);
+    float factor = (dir == -1) ? 1 : (float)1 / n;
+    for (int u = 0; u < n; u++) {
+        cpx sum = CMPLX(0, 0);
+        for (int x = 0; x < n; x++) {
+            float theta = 2 * u * x * M_PI;
+            sum += factor * f[x] * cexp((dir * J * theta) / n);
+        }
+        F[u] = sum;
+    }
+}
+```
+
+::: {.nota}
+Dois laços aninhados: custo $\mathcal{O}(n^2)$. O programa completo está no capítulo.
+:::
+
+## Exemplo: DFT de 4 amostras
+
+:::: {.columns}
+::: {.column width="40%"}
+![](imgs/cap4/amostra.png){width="100%"}
+
+$f = (1,\ 2,\ 4,\ 3)$
+:::
+::: {.column width="60%"}
+- **Componente DC**: a soma das amostras
+  $$F(0) = 1 + 2 + 4 + 3 = 10$$
+- Para $u = 1$:
+  $$\begin{aligned}F(1) &= 1e^{0} + 2e^{-j\pi/2} + 4e^{-j\pi} + 3e^{-j3\pi/2}\\ &= -3 + 1j\end{aligned}$$
+- Do mesmo modo: $F(2) = 0$ e $F(3) = -3 - 1j$
+:::
+::::
+
+## Voltando ao sinal
+
+Na **IDFT**, usa-se $j$ em vez de $-j$ e multiplica-se por $\frac{1}{N}$:
+
+$$
+f(0) = \frac{1}{4}\sum_{u=0}^{3} F(u)
+= \frac{1}{4}[10 + (-3 + 1j) + 0 + (-3 - 1j)]
+= \frac{1}{4}[4] = 1
+$$
+
+. . .
+
+- Cada coeficiente complexo codifica uma frequência por sua **magnitude** e **fase**.
+- O sinal original é **reconstruído** exatamente.
+
+# Transformada de Fourier 2D {background-color="#34244e"}
+
+## A imagem no domínio da frequência
+
+Uma imagem é uma função de **duas variáveis** espaciais, $f(x,y)$:
+
+$$
+F(u,v) = \int_{-\infty}^{\infty} \int_{-\infty}^{\infty}
+f(x,y)\, e^{-j2\pi(ux + vy)} \, dx\,dy
+$$
+
+- $u$ e $v$: frequências espaciais nas direções $x$ e $y$.
+- As funções base são **senoides 2D**, cada uma com uma **frequência** e uma **orientação**.
+
+. . .
+
+**Inversa**:
+
+$$
+f(x,y) = \int_{-\infty}^{\infty} \int_{-\infty}^{\infty}
+F(u,v)\, e^{j2\pi(ux + vy)} \, du\,dv
+$$
+
+## DFT bidimensional
+
+Para uma imagem digital $M \times N$:
+
+$$
+F(u,v) = \sum_{x=0}^{M-1} \sum_{y=0}^{N-1} f(x,y)
+\, e^{-j2\pi\left(\frac{ux}{M} + \frac{vy}{N}\right)}
+$$
+
+. . .
+
+$$
+f(x,y) = \frac{1}{MN} \sum_{u=0}^{M-1} \sum_{v=0}^{N-1} F(u,v)
+\, e^{j2\pi\left(\frac{ux}{M} + \frac{vy}{N}\right)}
+$$
+
+## Lendo o espectro
+
+- Cada ponto $(u,v)$ tem **magnitude** (intensidade da frequência) e **fase** (posição das estruturas).
+- A faixa dinâmica é enorme: visualiza-se a magnitude em **escala logarítmica**
+  $$S(u,v) = \log\bigl(1 + |F(u,v)|\bigr)$$
+
+. . .
+
+- **Distância ao centro** → frequência espacial.
+- **Direção em relação ao centro** → orientação das estruturas.
+- Linhas **verticais** na imagem → energia ao longo do eixo **horizontal** do espectro.
+- Texturas **periódicas** → **picos** bem definidos.
+
+## Centralização do espectro
+
+- A componente **DC** fica na origem $(0,0)$, que aparece nos **cantos** do espectro.
+- Para facilitar a análise, desloca-se a DC para o **centro**:
+
+$$
+f_c(x,y) = f(x,y)\,(-1)^{x+y}
+$$
+
+- Ou, depois da transformada, **trocam-se os quadrantes** do espectro.
+
+::: {.nota}
+A centralização **não altera** o conteúdo espectral: só reorganiza a visualização.
+:::
+
+## O espectro de uma imagem
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/espectro/" height="400"}
+:::
+
+::: {.nota}
+A imagem é redimensionada para $256 \times 256$; o espectro aparece ao lado.
+:::
+
+# Transformada rápida (FFT) {background-color="#34244e"}
+
+## O custo da DFT
+
+| | Complexidade | Imagem $1024 \times 1024$ |
+|---|:---:|:---:|
+| **DFT** direta | $\mathcal{O}((MN)^2)$ | ~1 trilhão de operações |
+| **FFT** | $\mathcal{O}(MN \log_2 MN)$ | ~20 milhões de operações |
+
+. . .
+
+- Ideia central: reescrever a DFT como a **combinação de DFTs menores**.
+- A FFT torna a análise em frequência viável para **imagens grandes**.
+
+## Dividir em pares e ímpares
+
+Com $W_M = e^{-j\frac{2\pi}{M}}$, a DFT é $F(u) = \sum_{x=0}^{M-1} f(x) W_M^{ux}$. Seja $M = 2K$:
+
+$$
+F(u) =
+\sum_{x=0}^{K-1} f(2x)W_{2K}^{u(2x)} +
+\sum_{x=0}^{K-1} f(2x+1)W_{2K}^{u(2x+1)}
+$$
+
+. . .
+
+Como $W_{2K}^{2ux} = W_K^{ux}$, cada soma é uma **DFT de tamanho $K$**:
+
+$$
+F_{par}(u) = \sum_{x=0}^{K-1} f(2x)W_K^{ux}
+\qquad
+F_{impar}(u) = \sum_{x=0}^{K-1} f(2x+1)W_K^{ux}
+$$
+
+## A expressão fundamental da FFT
+
+$$
+F(u) = F_{par}(u) + W_{2K}^{u} F_{impar}(u)
+$$
+
+. . .
+
+Como $W_{2K}^{u+K} = -W_{2K}^{u}$, a **segunda metade** sai de graça:
+
+$$
+F(u+K) = F_{par}(u) - W_{2K}^{u} F_{impar}(u)
+$$
+
+. . .
+
+- Uma DFT de tamanho $2K$ = **duas DFTs de tamanho $K$** + fatores complexos.
+- Repetindo a divisão, chega-se a termos triviais de tamanho 1.
+
+::: {.nota}
+**Restrição**: a FFT radix-2 exige $M = 2^n$ pontos.
+:::
+
+## Reordenação bit-reversa
+
+:::: {.columns}
+::: {.column width="50%"}
+| Original | Binário | Reverso | Novo |
+|:---:|:---:|:---:|:---:|
+| f(0) | 000 | 000 | f(0) |
+| f(1) | 001 | 100 | f(4) |
+| f(2) | 010 | 010 | f(2) |
+| f(3) | 011 | 110 | f(6) |
+| f(4) | 100 | 001 | f(1) |
+| f(5) | 101 | 101 | f(5) |
+| f(6) | 110 | 011 | f(3) |
+| f(7) | 111 | 111 | f(7) |
+:::
+::: {.column width="50%"}
+- A cada divisão, um termo é **par** ($p$) ou **ímpar** ($i$).
+- Trocando $p \to 0$ e $i \to 1$, o caminho vira um **número binário**.
+- O índice original é esse número com os **bits invertidos**.
+- Reordenada a entrada, a FFT fica **iterativa** e eficiente.
+:::
+::::
+
+## Estrutura *butterfly*
+
+Cada combinação de dois termos $a$ e $b$:
+
+$$
+\begin{aligned}
+\text{saída superior} &= a + Wb \\
+\text{saída inferior} &= a - Wb
+\end{aligned}
+$$
+
+- O diagrama de fluxo tem a forma de uma **borboleta**.
+- Aplicada em estágios sucessivos, reduz o problema até termos de tamanho 1.
+
+## *Butterfly* com 8 pontos
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/butterfly8/" height="500"}
+:::
+
+## *Butterfly* com 4 pontos
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/butterfly4/" height="380"}
+:::
+
+::: {.nota}
+O mesmo exemplo $f = \{1, 2, 4, 3\}$, com a entrada reordenada. Para a **inversa**: entre com os $F(u)$ reordenados, use $j$ em vez de $-j$ e multiplique por $\frac{1}{N}$.
+:::
+
+# Filtragem no domínio da frequência {background-color="#34244e"}
+
+## O processo de filtragem
+
+1. Transformar a imagem: $F(u,v) = \mathcal{F}\{f(x,y)\}$
+2. Multiplicar, ponto a ponto, por um **filtro** $H(u,v)$: $G(u,v) = H(u,v)F(u,v)$
+3. Voltar ao domínio espacial: $g(x,y) = \mathcal{F}^{-1}\{G(u,v)\}$
+
+. . .
+
+Os filtros dependem da **distância ao centro** do espectro:
+
+$$
+D(u,v) = \sqrt{(u - M/2)^2 + (v - N/2)^2}
+$$
+
+- **Centro**: baixas frequências (variações suaves).
+- **Longe do centro**: altas frequências (bordas e detalhes).
+
+## Filtro passa-baixa ideal
+
+$$
+H(u,v) =
+\begin{cases}
+1, & D(u,v) \le D_0 \\
+0, & D(u,v) > D_0
+\end{cases}
+$$
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap4/ideal.jpg){width="46%" fig-align="center"}
+:::
+::: {.column width="50%"}
+![](imgs/cap4/surface-ideal.png){width="56%" fig-align="center"}
+:::
+::::
+
+::: {.nota}
+$D_0$ é a **frequência de corte**. A transição abrupta pode gerar o **fenômeno de Gibbs** (*ringing*).
+:::
+
+## Filtro gaussiano
+
+$$
+H(u,v) = e^{-\frac{D(u,v)^2}{2D_0^2}}
+$$
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap4/gaussian.jpg){width="46%" fig-align="center"}
+:::
+::: {.column width="50%"}
+![](imgs/cap4/surface-gaussian.png){width="56%" fig-align="center"}
+:::
+::::
+
+::: {.nota}
+Transição **suave e contínua**: sem *ringing* significativo, suaviza progressivamente as altas frequências.
+:::
+
+## Filtro Butterworth
+
+$$
+H(u,v) = \frac{1}{1 + \left(\frac{D(u,v)}{D_0}\right)^{2n}}
+$$
+
+:::: {.columns}
+::: {.column width="50%"}
+![](imgs/cap4/butter.jpg){width="46%" fig-align="center"}
+:::
+::: {.column width="50%"}
+![](imgs/cap4/surface-butter.png){width="56%" fig-align="center"}
+:::
+::::
+
+::: {.nota}
+Compromisso entre o ideal e o gaussiano: $n$ pequeno → transição suave; $n$ grande → próximo do ideal.
+:::
+
+## Os filtros em 3D
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/fourierfilters/" height="500"}
+:::
+
+::: {.nota}
+Escolha o raio de corte e, para o Butterworth, a ordem.
+:::
+
+## Passa-alta e restauração
+
+- **Passa-alta** a partir do passa-baixa:
+  $$H_{PA}(u,v) = 1 - H_{PB}(u,v)$$
+  preserva as altas frequências e **destaca bordas** e estruturas finas.
+
+. . .
+
+- **Restauração do espectro**: transformar, modificar seletivamente e reconstruir
+  $$g(x,y) = \mathcal{F}^{-1}\{H(u,v)\,\mathcal{F}[f(x,y)]\}$$
+- Aplicações: **suavização**, **realce** de detalhes, **redução de ruído**, correção de degradações.
+
+## Filtragem por Fourier
+
+::: {.simulacao url="https://luizedsilva.github.io/livro-pdi/p5js/filtragem/" height="500"}
+:::
+
+## Vantagens e limitações
+
+- **Vantagens**
+  - operações complexas no espaço ficam **simples** na frequência;
+  - **controle matemático** sobre o comportamento do filtro;
+  - com a **FFT**, eficiente mesmo para imagens grandes.
+
+. . .
+
+- **Limitações**
+  - **custo computacional** da transformada;
+  - **perda da localização espacial** direta.
+
+## Exercícios
+
+1. Explique a diferença entre **domínio espacial** e **domínio da frequência**. O que representam as **baixas** e as **altas** frequências, e onde aparecem no espectro?
+2. Por que se aplica o **deslocamento** (*shift*) do espectro? Por que usar **escala logarítmica**?
+3. Qual é a Transformada de Fourier de $f(x) = [1, 1, 1, 1]$? O que isso indica sobre suas frequências?
+4. Descreva o efeito dos filtros **passa-baixa ideal**, **passa-alta ideal** e **gaussiano**. Que artefatos podem surgir?
+5. Implemente: filtro passa-baixa e passa-alta no domínio da frequência, reconstruindo a imagem com a **transformada inversa**.
+6. Como a Transformada de Fourier pode **identificar** e **remover** ruídos periódicos?
+
+## Atividade: remoção do efeito moiré
+
+- O **efeito moiré** é um padrão indesejado causado por **interferências periódicas**.
+- No espaço é difícil de remover; no **espectro** aparece como **picos** bem definidos.
+
+. . .
+
+1. Ler a imagem `cena.pgm`, calcular a **FFT**, gerar e **centralizar** o espectro de magnitude.
+2. Identificar os **picos** do ruído e criar uma **máscara** para removê-los.
+3. Aplicar o filtro, calcular a **inversa** e gerar a imagem sem o moiré.
+
+::: {.nota}
+Saídas: espectro, máscara e imagem filtrada. Execução: `./fft_moire cena.pgm`
+:::
