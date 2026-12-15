@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<script src="aula11-interpretacao_files/libs/clipboard/clipboard.min.js"></script>
+<script src="aula11-interpretacao_files/libs/quarto-html/tabby.min.js"></script>
+<script src="aula11-interpretacao_files/libs/quarto-html/popper.min.js"></script>
+<script src="aula11-interpretacao_files/libs/quarto-html/tippy.umd.min.js"></script>
+<link href="aula11-interpretacao_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="aula11-interpretacao_files/libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="aula11-interpretacao_files/libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
+
+  <meta name="author" content="Luiz Eduardo da Silva">
+  <title>Reconhecimento e interpretação de imagens</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="aula11-interpretacao_files/libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="aula11-interpretacao_files/libs/revealjs/dist/reveal.css">
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+      }
+    pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+    div.sourceCode
+      { color: #24292e;  }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span { color: #24292e; } /* Normal */
+    code span.al { color: #ff5555; font-weight: bold; } /* Alert */
+    code span.an { color: #6a737d; } /* Annotation */
+    code span.at { color: #d73a49; } /* Attribute */
+    code span.bn { color: #005cc5; } /* BaseN */
+    code span.bu { color: #d73a49; } /* BuiltIn */
+    code span.cf { color: #d73a49; } /* ControlFlow */
+    code span.ch { color: #032f62; } /* Char */
+    code span.cn { color: #005cc5; } /* Constant */
+    code span.co { color: #6a737d; } /* Comment */
+    code span.cv { color: #6a737d; } /* CommentVar */
+    code span.do { color: #6a737d; } /* Documentation */
+    code span.dt { color: #d73a49; } /* DataType */
+    code span.dv { color: #005cc5; } /* DecVal */
+    code span.er { color: #ff5555; text-decoration: underline; } /* Error */
+    code span.ex { color: #d73a49; font-weight: bold; } /* Extension */
+    code span.fl { color: #005cc5; } /* Float */
+    code span.fu { color: #6f42c1; } /* Function */
+    code span.im { color: #032f62; } /* Import */
+    code span.in { color: #6a737d; } /* Information */
+    code span.kw { color: #d73a49; } /* Keyword */
+    code span.op { color: #24292e; } /* Operator */
+    code span.ot { color: #6f42c1; } /* Other */
+    code span.pp { color: #d73a49; } /* Preprocessor */
+    code span.re { color: #6a737d; } /* RegionMarker */
+    code span.sc { color: #005cc5; } /* SpecialChar */
+    code span.ss { color: #032f62; } /* SpecialString */
+    code span.st { color: #032f62; } /* String */
+    code span.va { color: #e36209; } /* Variable */
+    code span.vs { color: #032f62; } /* VerbatimString */
+    code span.wa { color: #ff5555; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="aula11-interpretacao_files/libs/revealjs/dist/theme/quarto-765ef9c834d7859d7363570cef671e06.css">
+  <link href="aula11-interpretacao_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="aula11-interpretacao_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="aula11-interpretacao_files/libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="aula11-interpretacao_files/libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode {
+      margin: 0;
+      overflow: auto;
+    }
+    .reveal div.hanging-indent {
+      margin-left: 1em;
+      text-indent: -1em;
+    }
+    .reveal .slide:not(.center) {
+      height: 100%;
+    }
+    .reveal .slide.scrollable {
+      overflow-y: auto;
+    }
+    .reveal .footnotes {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .reveal .slide .absolute {
+      position: absolute;
+      display: block;
+    }
+    .reveal .footnotes ol {
+      counter-reset: ol;
+      list-style-type: none; 
+      margin-left: 0;
+    }
+    .reveal .footnotes ol li:before {
+      counter-increment: ol;
+      content: counter(ol) ". "; 
+    }
+    .reveal .footnotes ol li > p:first-child {
+      display: inline-block;
+    }
+    .reveal .slide ul,
+    .reveal .slide ol {
+      margin-bottom: 0.5em;
+    }
+    .reveal .slide ul li,
+    .reveal .slide ol li {
+      margin-top: 0.4em;
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide ul[role="tablist"] li {
+      margin-bottom: 0;
+    }
+    .reveal .slide ul li > *:first-child,
+    .reveal .slide ol li > *:first-child {
+      margin-block-start: 0;
+    }
+    .reveal .slide ul li > *:last-child,
+    .reveal .slide ol li > *:last-child {
+      margin-block-end: 0;
+    }
+    .reveal .slide .columns:nth-child(3) {
+      margin-block-start: 0.8em;
+    }
+    .reveal blockquote {
+      box-shadow: none;
+    }
+    .reveal .tippy-content>* {
+      margin-top: 0.2em;
+      margin-bottom: 0.7em;
+    }
+    .reveal .tippy-content>*:last-child {
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide > img.stretch.quarto-figure-center,
+    .reveal .slide > img.r-stretch.quarto-figure-center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-left,
+    .reveal .slide > img.r-stretch.quarto-figure-left  {
+      display: block;
+      margin-left: 0;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-right,
+    .reveal .slide > img.r-stretch.quarto-figure-right  {
+      display: block;
+      margin-left: auto;
+      margin-right: 0; 
+    }
+  </style>
+</head>
+<body class="quarto-light">
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide" class="quarto-title-block center">
+  <h1 class="title">Reconhecimento e interpretação de imagens</h1>
+  <p class="subtitle">Processamento Digital de Imagens · Aula 11</p>
+
+<div class="quarto-title-authors">
+<div class="quarto-title-author">
+<div class="quarto-title-author-name">
+Luiz Eduardo da Silva
+</div>
+</div>
+</div>
+
+</section>
+<section id="objetivos-da-aula" class="slide level2">
+<h2>Objetivos da aula</h2>
+<ul>
+<li>Entender <strong>padrões</strong>, <strong>classes de padrões</strong> e <strong>vetores de características</strong></li>
+<li>Usar <strong>descritores</strong> como <em>features</em> e comparar padrões por <strong>correlação</strong></li>
+<li>Conhecer as <strong>redes neurais</strong> e as <strong>redes neurais convolucionais</strong> (CNN)</li>
+<li>Experimentar modelos pré-treinados: <strong>MobileNet</strong> e <strong>HandPose</strong></li>
+</ul>
+<div class="nota">
+<p>Material completo: <a href="https://luizedsilva.github.io/livro-pdi/chapters/interpretacao.html">Capítulo 10 do livro</a></p>
+</div>
+</section>
+<section id="a-etapa-final-do-processamento" class="slide level2">
+<h2>A etapa final do processamento</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p><img data-src="imgs-cap/interpretacao.png" style="width:100.0%"></p>
+</div><div class="column" style="width:50%;">
+<ul>
+<li><strong>Reconhecer</strong>: identificar objetos ou classes, comparando características com modelos conhecidos (“<strong>o que é</strong>”).</li>
+<li><strong>Interpretar</strong>: entender o <strong>contexto</strong> e as relações entre os elementos (“<strong>o que está acontecendo</strong>”).</li>
+</ul>
+<div class="nota">
+<p>Aplicações: diagnóstico médico, vigilância, veículos autônomos, reconhecimento facial, inspeção industrial.</p>
+</div>
+</div></div>
+</section>
+<section id="abordagens-de-reconhecimento" class="slide level2">
+<h2>Abordagens de reconhecimento</h2>
+<ul>
+<li><strong>Decisão teórica</strong>: descritores <strong>quantitativos</strong> (comprimento, área, perímetro, forma, textura).</li>
+<li><strong>Decisão estrutural</strong>: descritores <strong>qualitativos</strong>; relações espaciais ou simbólicas entre os componentes.</li>
+</ul>
+<div class="fragment">
+<ul>
+<li><strong>Aprendizagem</strong>: o sistema <strong>aprende a partir de exemplos</strong>, ajustando seus modelos com dados rotulados ou padrões encontrados automaticamente.</li>
+</ul>
+</div>
+</section>
+<section>
+<section id="padrões-e-características" class="title-slide slide level1 center" data-background-color="#34244e">
+<h1>Padrões e características</h1>
+
+</section>
+<section id="padrões-e-classes-de-padrões" class="slide level2">
+<h2>Padrões e classes de padrões</h2>
+<ul>
+<li><strong>Padrão</strong>: um arranjo de <strong>descritores</strong> (características) extraídos da imagem; não é a imagem em si.</li>
+<li><strong>Classe de padrões</strong>: família de padrões com propriedades em comum: <span class="math inline">\(w_1, w_2, \dots, w_W\)</span>.</li>
+<li><strong>Reconhecimento automático</strong>: associar cada padrão à sua <strong>classe</strong>, com mínima intervenção humana.</li>
+</ul>
+<div class="fragment">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Descrição</th>
+<th>Estrutura de dados</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>quantitativa</td>
+<td><strong>vetores</strong> de características</td>
+</tr>
+<tr class="even">
+<td>estrutural</td>
+<td><strong>strings</strong> ou <strong>árvores</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="vetores-de-características" class="slide level2">
+<h2>Vetores de características</h2>
+<div class="columns">
+<div class="column" style="width:35%;">
+<p><span class="math display">\[
+\mathbf{x} =
+\begin{bmatrix}
+x_1 \\
+x_2 \\
+\vdots \\
+x_n
+\end{bmatrix}
+\]</span></p>
+</div><div class="column" style="width:65%;">
+<ul>
+<li><span class="math inline">\(x_i\)</span>: o <em>i-ésimo</em> <strong>descritor</strong> (intensidade média, área, textura, orientação…).</li>
+<li><span class="math inline">\(n\)</span>: a <strong>dimensão</strong> do vetor.</li>
+<li>Cada padrão é um <strong>ponto</strong> num espaço de <span class="math inline">\(n\)</span> dimensões.</li>
+</ul>
+<div class="nota">
+<p>A classificação passa a explorar relações <strong>geométricas</strong> e <strong>estatísticas</strong> entre os pontos.</p>
+</div>
+</div></div>
+</section>
+<section id="exemplo-flores-íris" class="slide level2">
+<h2>Exemplo: flores íris</h2>
+<p>Duas características das pétalas: <span class="math inline">\(\mathbf{x} = [x_1, x_2]^T\)</span></p>
+<ul>
+<li><span class="math inline">\(x_1\)</span>: <strong>comprimento</strong> da pétala;</li>
+<li><span class="math inline">\(x_2\)</span>: <strong>largura</strong> da pétala.</li>
+</ul>
+<p>Três classes: <span class="math inline">\(w_1\)</span> = <em>setosa</em>, <span class="math inline">\(w_2\)</span> = <em>virgínica</em>, <span class="math inline">\(w_3\)</span> = <em>versicolor</em>.</p>
+<div class="fragment">
+<p>Cada flor é um <strong>ponto no plano</strong>; as classes formam <strong>agrupamentos</strong>, que podem se <strong>sobrepor</strong>.</p>
+</div>
+</section>
+<section id="classificando-íris" class="slide level2">
+<h2>Classificando íris</h2>
+<div class="simulacao-container"><iframe src="https://luizedsilva.github.io/livro-pdi/p5js/petalas/" width="100%" height="480" style="border:none;"></iframe></div>
+<div class="nota">
+<p>Treine o modelo e clique no plano: o rótulo abaixo mostra a classe da flor escolhida.</p>
+</div>
+</section>
+<section id="descritores-como-features" class="slide level2">
+<h2>Descritores como <em>features</em></h2>
+<p>Os descritores da aula anterior viram a <strong>entrada</strong> dos classificadores:</p>
+<ul>
+<li><strong>forma</strong>: compacidade, excentricidade;</li>
+<li><strong>textura</strong>: contraste, homogeneidade, entropia (GLCM);</li>
+<li><strong>intensidade</strong>: histogramas de níveis de cinza.</li>
+</ul>
+<div class="fragment">
+<p>Boas <em>features</em> são:</p>
+<ul>
+<li><strong>discriminativas</strong>: separam bem as classes;</li>
+<li><strong>robustas</strong>: pouco sensíveis a ruído, rotação e escala;</li>
+<li><strong>compactas</strong>: sem redundância, com menor dimensionalidade.</li>
+</ul>
+</div>
+</section>
+<section id="casamento-de-padrões-e-correlação" class="slide level2">
+<h2>Casamento de padrões e correlação</h2>
+<p>Mede a <strong>similaridade</strong> entre um padrão desconhecido e padrões conhecidos.</p>
+<ul>
+<li>Padrões <strong>semelhantes</strong> ficam <strong>próximos</strong> no espaço de características.</li>
+<li><strong>Coeficiente de correlação</strong>: perto de <strong>1</strong>, alta similaridade; perto de <strong>0</strong>, pouca relação; <strong>negativo</strong>, correlação inversa.</li>
+<li><strong>Janela deslizante</strong>: localiza um modelo dentro de uma imagem maior.</li>
+</ul>
+<div class="fragment">
+<div class="nota">
+<p>A <strong>correlação normalizada</strong> reduz o efeito da iluminação e do contraste, mas o método continua sensível a <strong>rotação</strong> e <strong>escala</strong>.</p>
+</div>
+</div>
+</section></section>
+<section>
+<section id="redes-neurais" class="title-slide slide level1 center" data-background-color="#34244e">
+<h1>Redes neurais</h1>
+
+</section>
+<section id="neurônio-artificial" class="slide level2">
+<h2>Neurônio artificial</h2>
+
+<img data-src="imgs/cap10/neuronio.png" class="quarto-figure quarto-figure-center r-stretch" style="width:50.0%"><ul>
+<li>Combinação <strong>linear ponderada</strong> das entradas + <strong>função de ativação</strong>.</li>
+<li>Treino: ajusta os <strong>pesos</strong> para minimizar o erro, com <strong>gradiente descendente</strong> e <strong>retropropagação</strong> (<em>backpropagation</em>).</li>
+</ul>
+</section>
+<section id="redes-de-múltiplas-camadas-mlp" class="slide level2">
+<h2>Redes de múltiplas camadas (MLP)</h2>
+
+<img data-src="imgs/cap10/camadas.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"><ul>
+<li><strong>Camadas ocultas</strong> entre a entrada e a saída.</li>
+<li>Modelam relações <strong>não lineares</strong>: fronteiras de decisão <strong>não linearmente separáveis</strong>.</li>
+<li>Úteis quando as características <strong>já foram extraídas</strong>.</li>
+</ul>
+</section></section>
+<section>
+<section id="redes-neurais-convolucionais" class="title-slide slide level1 center" data-background-color="#34244e">
+<h1>Redes neurais convolucionais</h1>
+
+</section>
+<section id="inspiração-no-córtex-visual" class="slide level2">
+<h2>Inspiração no córtex visual</h2>
+
+<img data-src="imgs/cap10/cortex.png" class="quarto-figure quarto-figure-center r-stretch" style="width:85.0%"><p>Neurônios do córtex respondem a estímulos em <strong>regiões específicas</strong> do campo visual: as CNNs exploram <strong>informações locais</strong>.</p>
+</section>
+<section id="por-que-convolução" class="slide level2">
+<h2>Por que convolução</h2>
+<ul>
+<li>Numa rede <em>feedforward</em> comum, uma imagem de <span class="math inline">\(1000 \times 1000\)</span> exigiria cerca de <span class="math inline">\(10^6\)</span> neurônios <strong>só na entrada</strong>.</li>
+</ul>
+<div class="fragment">
+<p>As CNNs usam duas ideias:</p>
+<ul>
+<li><strong>compartilhamento de pesos</strong>;</li>
+<li><strong>conectividade local</strong>.</li>
+</ul>
+<p><span class="math display">\[
+224 \times 224 \times 3 \;\longrightarrow\; \cdots \;\longrightarrow\; 1 \times 1 \times 1000
+\]</span></p>
+</div>
+</section>
+<section id="a-operação-de-convolução" class="slide level2">
+<h2>A operação de convolução</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p><img data-src="imgs/cap10/cnn-camadas.png" style="width:100.0%"></p>
+</div><div class="column" style="width:50%;">
+<p>Pequenos <strong>filtros</strong> percorrem a imagem e detectam padrões locais: <strong>bordas</strong>, <strong>texturas</strong>, <strong>formas</strong>.</p>
+<ul>
+<li><strong>Stride</strong> (passo): deslocamento do filtro a cada aplicação.</li>
+<li><strong>Padding</strong>: bordas (em geral zeros) que controlam o tamanho da saída e preservam as extremidades.</li>
+</ul>
+</div></div>
+</section>
+<section id="camadas-de-entrada-e-convolucional" class="slide level2">
+<h2>Camadas de entrada e convolucional</h2>
+<ul>
+<li><strong>Entrada</strong>: recebe a imagem; dimensão = resolução × <strong>canais</strong> (ex.: RGB).</li>
+<li><strong>Convolucional</strong>: aplica filtros e gera os <strong>mapas de características</strong> (<em>feature maps</em>).</li>
+<li>Depois, uma <strong>função de ativação</strong>, como a <strong>ReLU</strong>: troca negativos por zero e introduz <strong>não linearidade</strong>.</li>
+</ul>
+
+<img data-src="imgs/cap10/funcoes.png" class="quarto-figure quarto-figure-center r-stretch" style="width:38.0%"></section>
+<section id="camada-de-pooling" class="slide level2">
+<h2>Camada de pooling</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p><img data-src="imgs/cap10/pooling.png" style="width:100.0%"></p>
+<p><strong>Reduz</strong> a dimensionalidade, mantendo as características importantes; mais robustez a pequenas variações.</p>
+</div><div class="column" style="width:50%;">
+<p>Entrada <span class="math inline">\(w_1 \times h_1 \times d_1\)</span>:</p>
+<p><span class="math display">\[
+w_2 = \frac{w_1 - F}{S} + 1
+\]</span></p>
+<p><span class="math display">\[
+h_2 = \frac{h_1 - F}{S} + 1 \qquad d_2 = d_1
+\]</span></p>
+<p><span class="math inline">\(F\)</span>: tamanho do filtro; <span class="math inline">\(S\)</span>: <em>stride</em>.</p>
+</div></div>
+</section>
+<section id="pooling-na-prática" class="slide level2">
+<h2>Pooling na prática</h2>
+<div class="simulacao-container"><iframe src="https://luizedsilva.github.io/livro-pdi/p5js/pooling/" width="100%" height="460" style="border:none;"></iframe></div>
+<div class="nota">
+<p>Mude o tamanho do filtro e o <em>stride</em>: veja o cálculo das dimensões e a saída da camada.</p>
+</div>
+</section>
+<section id="camadas-finais-e-dropout" class="slide level2">
+<h2>Camadas finais e dropout</h2>
+<ul>
+<li><strong>Totalmente conectada</strong> (FC): combina as características para <strong>classificar</strong>.</li>
+<li><strong>Saída</strong>: função <strong>logística</strong> (duas classes) ou <strong>softmax</strong> (probabilidade de cada classe).</li>
+<li><strong>Dropout</strong>: desativa <strong>aleatoriamente</strong> neurônios no treino para reduzir o <strong><em>overfitting</em></strong> (sobreajuste).</li>
+</ul>
+
+<img data-src="imgs/cap10/dropout.png" class="quarto-figure quarto-figure-center r-stretch" style="width:55.0%"></section>
+<section id="arquiteturas-de-cnn" class="slide level2">
+<h2>Arquiteturas de CNN</h2>
+<p>Empilham convolução, ativação e pooling, seguidas de camadas totalmente conectadas.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 56%">
+<col style="width: 43%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Arquitetura</th>
+<th>Destaque</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>LeNet-5</strong></td>
+<td>uma das primeiras; reconhecimento de <strong>dígitos</strong></td>
+</tr>
+<tr class="even">
+<td><strong>AlexNet</strong></td>
+<td>impulsionou o <em>deep learning</em> em visão</td>
+</tr>
+<tr class="odd">
+<td><strong>GoogleNet</strong> (Inception)</td>
+<td>estruturas mais profundas e eficientes</td>
+</tr>
+<tr class="even">
+<td><strong>ResNet</strong></td>
+<td><strong>conexões residuais</strong> para redes muito profundas</td>
+</tr>
+<tr class="odd">
+<td><strong>MobileNet</strong></td>
+<td><strong>dispositivos móveis</strong>; convoluções separáveis em profundidade</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="lenet-5-e-alexnet" class="slide level2">
+<h2>LeNet-5 e AlexNet</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imgs/cap10/lenet5.png" class="quarto-figure quarto-figure-center" style="width:48.0%"></p>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="imgs/cap10/alexnet.png" class="quarto-figure quarto-figure-center" style="width:56.0%"></p>
+</figure>
+</div>
+</section>
+<section id="mobilenet" class="slide level2">
+<h2>MobileNet</h2>
+
+<img data-src="imgs/cap10/mobilenet.png" class="quarto-figure quarto-figure-center r-stretch" style="width:85.0%"><p>Projetada para <strong>dispositivos móveis</strong>: convoluções <strong>separáveis em profundidade</strong>, mais leves.</p>
+</section>
+<section id="classificando-pássaros-com-mobilenet" class="slide level2">
+<h2>Classificando pássaros com MobileNet</h2>
+<div class="simulacao-container"><iframe src="https://luizedsilva.github.io/livro-pdi/p5js/mobilenet/" width="100%" height="460" style="border:none;"></iframe></div>
+<div class="nota">
+<p>Classificador <strong>pré-treinado</strong> da biblioteca <a href="https://docs.ml5js.org">ml5</a>.</p>
+</div>
+</section>
+<section id="handpose-pontos-da-mão" class="slide level2">
+<h2>HandPose: pontos da mão</h2>
+<div class="columns">
+<div class="column" style="width:40%;">
+<p><img data-src="imgs/cap10/hand.png" style="width:100.0%"></p>
+</div><div class="column" style="width:60%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb1-1"><a href="" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">setup</span>() {</span>
+<span id="cb1-2"><a href="" aria-hidden="true" tabindex="-1"></a>  <span class="fu">createCanvas</span>(<span class="dv">640</span><span class="op">,</span> <span class="dv">480</span>)<span class="op">;</span></span>
+<span id="cb1-3"><a href="" aria-hidden="true" tabindex="-1"></a>  video <span class="op">=</span> <span class="fu">createCapture</span>(VIDEO)<span class="op">;</span></span>
+<span id="cb1-4"><a href="" aria-hidden="true" tabindex="-1"></a>  video<span class="op">.</span><span class="fu">size</span>(<span class="dv">640</span><span class="op">,</span> <span class="dv">480</span>)<span class="op">;</span></span>
+<span id="cb1-5"><a href="" aria-hidden="true" tabindex="-1"></a>  video<span class="op">.</span><span class="fu">hide</span>()<span class="op">;</span></span>
+<span id="cb1-6"><a href="" aria-hidden="true" tabindex="-1"></a>  handPose <span class="op">=</span> ml5<span class="op">.</span><span class="fu">handPose</span>(video<span class="op">,</span> () <span class="kw">=&gt;</span> {</span>
+<span id="cb1-7"><a href="" aria-hidden="true" tabindex="-1"></a>    handPose<span class="op">.</span><span class="fu">detectStart</span>(video<span class="op">,</span> gotHands)<span class="op">;</span></span>
+<span id="cb1-8"><a href="" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb1-9"><a href="" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-10"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">gotHands</span>(results) {</span>
+<span id="cb1-12"><a href="" aria-hidden="true" tabindex="-1"></a>  hands <span class="op">=</span> results<span class="op">;</span>   <span class="co">// atualizado a cada quadro</span></span>
+<span id="cb1-13"><a href="" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>draw</code> desenha os <strong>pontos</strong> (vermelho) e liga as <strong>articulações</strong> (verde).</p>
+</div></div>
+</section>
+<section id="handpose-ao-vivo" class="slide level2">
+<h2>HandPose ao vivo</h2>
+<div class="simulacao-container"><iframe src="https://luizedsilva.github.io/livro-pdi/p5js/handpose/" width="100%" height="480" style="border:none;"></iframe></div>
+<div class="nota">
+<p>O navegador vai pedir permissão para usar a <strong>câmera</strong>.</p>
+</div>
+</section>
+<section id="síntese" class="slide level2">
+<h2>Síntese</h2>
+<ul>
+<li>De descritores definidos <strong>manualmente</strong> a representações <strong>aprendidas</strong> automaticamente.</li>
+<li>Os conceitos clássicos continuam importantes: <strong>interpretabilidade</strong>, <strong>simplicidade</strong> e <strong>poucos dados</strong>.</li>
+</ul>
+<div class="fragment">
+<pre class="text"><code>aquisição → pré-processamento → segmentação → representação e descrição → interpretação</code></pre>
+</div>
+</section>
+<section id="exercícios" class="slide level2">
+<h2>Exercícios</h2>
+<ol type="1">
+<li>O que é <strong>interpretação</strong> de imagens? Como ela se diferencia da segmentação e da descrição?</li>
+<li>Explique as etapas de um sistema típico de <strong>visão computacional</strong> e o papel de cada uma.</li>
+<li>O que são <strong>features</strong>? Dê exemplos usados em imagens.</li>
+<li>Por que separar conjuntos de <strong>treinamento</strong> e de <strong>teste</strong>?</li>
+<li>Explique <strong>acurácia</strong>, <strong>precisão</strong>, <strong>revocação</strong> e <strong>F1-score</strong>, e a <strong>matriz de confusão</strong>.</li>
+<li>Classifique objetos em duas classes com <strong>área</strong> e <strong>perímetro</strong> usando <strong>KNN</strong>.</li>
+</ol>
+</section>
+<section id="atividade-reconhecimento-de-gestos" class="slide level2">
+<h2>Atividade: reconhecimento de gestos</h2>
+<p>A partir do exemplo <strong>HandPose</strong> (ml5.js), classificar gestos da mão em tempo real.</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Capturar o vídeo da <strong>webcam</strong>;</li>
+<li>Detectar a mão e seus <strong>pontos-chave</strong>;</li>
+<li>Decidir se cada dedo está <strong>estendido</strong> ou <strong>dobrado</strong>;</li>
+<li>Exibir o <strong>rótulo</strong> do gesto na tela.</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Gesto</th>
+<th>Regra</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Mão aberta</strong></td>
+<td>todos os dedos estendidos</td>
+</tr>
+<tr class="even">
+<td><strong>Mão fechada</strong></td>
+<td>todos dobrados</td>
+</tr>
+<tr class="odd">
+<td><strong>Positivo</strong></td>
+<td>só o polegar estendido</td>
+</tr>
+<tr class="even">
+<td><strong>Paz e amor</strong></td>
+<td>indicador e médio estendidos</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+
+</section></section>
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+<p>Processamento Digital de Imagens · Luiz Eduardo da Silva</p>
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="aula11-interpretacao_files/libs/revealjs/dist/reveal.js"></script>
+  <!-- reveal.js plugins -->
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/quarto-support/support.js"></script>
+  
+
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/search/search.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="aula11-interpretacao_files/libs/revealjs/plugin/math/math.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+'controlsAuto': true,
+'previewLinksAuto': false,
+'pdfSeparateFragments': false,
+'autoAnimateEasing': "ease",
+'autoAnimateDuration': 1,
+'autoAnimateUnmatched': true,
+'jumpToSlide': true,
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'smaller': false,
+ 
+        // Display controls in the bottom right corner
+        controls: false,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: false,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'edges',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: 'c/t',
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: true,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: false,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'linear',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: false,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'none',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'default',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'none',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        // The "normal" size of the presentation, aspect ratio will be preserved
+        // when the presentation is scaled to fit different resolutions. Can be
+        // specified using percentage units.
+        width: 1280,
+
+        height: 720,
+
+        // Factor of the display size that should remain empty around the content
+        margin: 6.0e-2,
+
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+
+        // reveal.js plugins
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport,
+
+          RevealMath,
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    <script id="quarto-html-after-body" type="application/javascript">
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
+          }
+          return false;
+        }
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copiada");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copiada");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
+          }
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
+          for (const childEl of codeEl.children) {
+            if (isCodeAnnotation(childEl)) {
+              childEl.remove();
+            }
+          }
+          return codeEl.innerText;
+        }
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp('/' + window.location.host + '/');
+          const newWindowLabel = "(opens in a new tab)";
+          const newWindowNoteId = "quarto-ext-newwindow-label";
+          // Links reference one hidden label through aria-describedby, so the
+          // announcement never changes their accessible name.
+          var describeNewWindow = (link) => {
+            if (!window.document.getElementById(newWindowNoteId)) {
+              var newWindowNote = window.document.createElement("span");
+              newWindowNote.id = newWindowNoteId;
+              newWindowNote.hidden = true;
+              newWindowNote.textContent = newWindowLabel;
+              window.document.body.appendChild(newWindowNote);
+            }
+            var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+            if (!describedBy.includes(newWindowNoteId)) {
+              describedBy.push(newWindowNoteId);
+              link.setAttribute("aria-describedby", describedBy.join(" "));
+            }
+          }
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
+              }
+                // target, if specified
+                link.setAttribute("target", "_blank");
+                if (link.getAttribute("rel") === null) {
+                  link.setAttribute("rel", "noopener");
+                }
+                describeNewWindow(link);
+              if (!link.classList.contains('no-external-icon')) {
+              }
+            }
+          }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
+          });
+        }
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
+    
+
+</body></html>

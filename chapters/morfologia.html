@@ -723,7 +723,7 @@ Figura&nbsp;7.7: Reconstrução geodésica.
 <h3 class="unnumbered anchored" data-anchor-id="dilatação-1">Dilatação</h3>
 <p>A <strong>dilatação</strong> em tons de cinza tende a realçar regiões claras e expandir máximos locais. Para um elemento estruturante plano, a dilatação é definida como:</p>
 <p><span class="math display">\[
-(f \oplus b)(x,y) = \max_{(s,t) \in b} { f(x - s, y - t) }
+(f \oplus b)(x,y) = \max_{(s,t) \in b} \{ f(x - s, y - t) \}
 \]</span></p>
 <p>Essa operação eleva os valores de intensidade nas vizinhanças definidas pelo elemento estruturante, sendo útil para realçar detalhes claros e preencher vales rasos.</p>
 </section>
@@ -731,7 +731,7 @@ Figura&nbsp;7.7: Reconstrução geodésica.
 <h3 class="unnumbered anchored" data-anchor-id="erosão-1">Erosão</h3>
 <p>A <strong>erosão</strong> em tons de cinza é a operação dual da dilatação e tem como efeito principal a atenuação de regiões claras e a expansão de mínimos locais. Para um elemento estruturante plano, a erosão é definida como:</p>
 <p><span class="math display">\[
-(f \ominus b)(x,y) = \min_{(s,t) \in b} { f(x + s, y + t) }
+(f \ominus b)(x,y) = \min_{(s,t) \in b} \{ f(x + s, y + t) \}
 \]</span></p>
 <p>Essa operação é utilizada para eliminar picos isolados e reduzir variações abruptas de intensidade.</p>
 </section>
