@@ -6,6 +6,9 @@ let maxRadius = 120;
 let heightCone = 200;
 let boxSize = 8;
 
+let cone = [];     // geometria do cone, montada uma única vez
+let myFont;
+
 function preload() {
   myFont = loadFont('Roboto-Regular.ttf');
 }
@@ -15,6 +18,14 @@ function setup() {
   colorMode(HSB, 360, 1, 1);
   textFont(myFont);
   textSize(14);
+
+  // Os 3.600 blocos viram geometrias prontas (com a cor de cada bloco
+  // guardada nos vértices): a cada quadro, basta desenhá-las com model(),
+  // em vez de chamar box() 3.600 vezes. Uma geometria por nível de valor,
+  // porque cada uma deve ter menos de 65.536 vértices.
+  for (let v = 0; v < vSteps; v++) {
+    cone.push(buildGeometry(() => buildLevel(v)));
+  }
 }
 
 function draw() {
@@ -26,35 +37,42 @@ function draw() {
 
   translate(0, heightCone / 2, 0);
 
-  // Construção do cone com blocos
-  for (let v = 0; v < vSteps; v++) {
-    let val = map(v, 0, vSteps - 1, 0, 1);
-    let y = map(v, 0, vSteps - 1, 0, -heightCone);
+  // fill() liga o preenchimento; as cores vêm dos vértices da geometria
+  noStroke();
+  fill(0, 0, 1);
+  for (let g of cone) model(g);
 
-    let radius = map(val, 0, 1, 0, maxRadius);
+  push();      // drawAxes() usa noFill(), que não deve valer no próximo quadro
+  drawAxes();
+  pop();
+}
 
-    for (let s = 0; s < sSteps; s++) {
-      let sat = map(s, 0, sSteps - 1, 0, 1);
-      let r = sat * radius;
+// Construção de um nível (fatia de valor) do cone com blocos
+function buildLevel(v) {
+  noStroke();
+  let val = map(v, 0, vSteps - 1, 0, 1);
+  let y = map(v, 0, vSteps - 1, 0, -heightCone);
 
-      for (let h = 0; h < hSteps; h++) {
-        let angle = map(h, 0, hSteps, 0, TWO_PI);
-        let hue = degrees(angle);
+  let radius = map(val, 0, 1, 0, maxRadius);
 
-        let x = r * cos(angle);
-        let z = r * sin(angle);
+  for (let s = 0; s < sSteps; s++) {
+    let sat = map(s, 0, sSteps - 1, 0, 1);
+    let r = sat * radius;
 
-        push();
-        translate(x, y, z);
-        fill(hue, sat, val);
-        noStroke();
-        box(boxSize);
-        pop();
-      }
+    for (let h = 0; h < hSteps; h++) {
+      let angle = map(h, 0, hSteps, 0, TWO_PI);
+      let hue = degrees(angle);
+
+      let x = r * cos(angle);
+      let z = r * sin(angle);
+
+      push();
+      translate(x, y, z);
+      fill(hue, sat, val);
+      box(boxSize);
+      pop();
     }
   }
-
-  drawAxes();
 }
 
 function drawAxes() {
