@@ -54,7 +54,9 @@ local function process_div(el)
   if FORMAT:match("html") or FORMAT:match("revealjs") then
     if url ~= "" then
       local html = string.format(
-        '<div class="simulacao-container"><iframe src="%s" width="100%%" height="%s" style="border:none;"></iframe></div>',
+        -- allow: a página que embute a simulação pode vir de outra origem
+        -- (slides locais, Netlify); sem isso a câmera (HandPose) é bloqueada
+        '<div class="simulacao-container"><iframe src="%s" width="100%%" height="%s" style="border:none;" allow="camera; microphone; fullscreen" allowfullscreen></iframe></div>',
         url, height
       )
       return pandoc.RawBlock("html", html)
