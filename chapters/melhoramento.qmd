@@ -410,7 +410,7 @@ onde:
 -   $k$ representa um tom de cinza, com\
     $k = 0, 1, 2, \ldots, L - 1$.
 -   $n_k$ é o número de pixels de intensidade $k$ na imagem (histograma).
--   $p_r(r_k) = \dfrac{n_k}{MN}$ é a probabilidade de ocorrência do nível $k$.
+-   $p_r(r_k) = \frac{n_k}{MN}$ é a probabilidade de ocorrência do nível $k$.
 -   $M$ é o número de linhas da imagem.
 -   $N$ é o número de colunas da imagem.
 
@@ -418,7 +418,7 @@ Considere uma imagem digital de dimensão $64 \times 64$ pixels, totalizando $MN
 
 A Tabela a seguir apresenta o **histograma da imagem**, a **probabilidade de ocorrência de cada nível de cinza** e o **mapeamento de intensidade** obtido pelo processo de **equalização de histograma**.
 
-| $r_k$ | $n_k$ | $n_k/MN$ | $s_k = \dfrac{L-1}{MN}\sum_{j=0}^{k} n_j$ | $s_k$ (arred.) |
+| $r_k$ | $n_k$ | $n_k/MN$ | $s_k = \frac{L-1}{MN}\sum_{j=0}^{k} n_j$ | $s_k$ (arred.) |
 |:-------------:|--------------:|:-------------:|:-------------:|:-------------:|
 | $r_0 = 0$ | 790 | 0,19 | 1,33 | 1 |
 | $r_1 = 1$ | 1023 | 0,25 | 3,08 | 3 |

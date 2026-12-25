@@ -320,10 +320,10 @@ Compressão **com perda**, baseada na **DCT** em blocos, com altas taxas e pouca
 ## Conversão RGB → YCbCr
 
 :::: {.columns}
-::: {.column width="50%"}
+::: {.column width="46%"}
 ![](imgs/cap6/luminancia.png){width="100%"}
 :::
-::: {.column width="50%"}
+::: {.column width="54%"}
 $$
 \begin{aligned}
 Y &= 0.299R + 0.587G + 0.114B \\
